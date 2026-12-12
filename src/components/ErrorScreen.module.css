@@ -1,0 +1,10 @@
+.screen {
+  max-width: 560px;
+  padding: 48px 36px;
+}
+
+.screen p {
+  margin: 10px 0 16px;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}

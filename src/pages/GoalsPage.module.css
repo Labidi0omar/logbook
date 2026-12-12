@@ -1,0 +1,180 @@
+.page {
+  max-width: 860px;
+}
+
+.dim {
+  color: var(--text-dim);
+}
+
+.late {
+  color: var(--warn);
+}
+
+.goal {
+  margin-top: 24px;
+  padding: 16px 18px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 6px;
+}
+
+.title,
+.text,
+.done,
+.date,
+.noDate {
+  min-width: 0;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+}
+
+.title,
+.text,
+.done {
+  flex: 1;
+  margin-left: -9px;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.done {
+  color: var(--text-dim);
+  text-decoration: line-through;
+}
+
+.title:hover,
+.title:focus,
+.text:hover,
+.text:focus,
+.done:hover,
+.done:focus,
+.date:hover,
+.date:focus,
+.noDate:hover,
+.noDate:focus {
+  border-color: var(--line-field);
+  background: var(--bg-field);
+}
+
+.noDate:not(:focus, :hover) {
+  color: var(--text-dim);
+}
+
+.items {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.items > li {
+  border-top: 1px solid var(--line);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 0;
+}
+
+.item input[type="checkbox"] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.page > .add {
+  margin-top: 24px;
+}
+
+.add input {
+  flex: 1;
+  max-width: 420px;
+  padding: 6px 9px;
+  border: 1px solid var(--line-field);
+  border-radius: var(--radius);
+  background: var(--bg-field);
+}
+
+.projects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 6px;
+}
+
+.projects select {
+  max-width: 300px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-field);
+  border-radius: var(--radius);
+  background: var(--bg-field);
+}
+
+.project {
+  display: inline-flex;
+  max-width: 260px;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px 3px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.projectName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-dim);
+}
+
+.project button:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}

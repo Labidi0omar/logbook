@@ -1,0 +1,87 @@
+.dialog {
+  width: min(640px, 92vw);
+  max-height: 92vh;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.about {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.about label {
+  min-width: 0;
+}
+
+.about select,
+.question textarea {
+  display: block;
+  margin-top: 4px;
+  padding: 6px 9px;
+  border: 1px solid var(--line-field);
+  border-radius: var(--radius);
+  background: var(--bg-field);
+}
+
+.about select {
+  max-width: 100%;
+}
+
+.question {
+  display: block;
+  margin-top: 14px;
+}
+
+.question textarea {
+  width: 100%;
+  resize: vertical;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.added {
+  margin-top: 14px;
+  color: var(--text-dim);
+}
+
+.context {
+  overflow: auto;
+  max-height: 150px;
+  margin: 4px 0 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.dim,
+.error {
+  margin-top: 10px;
+  color: var(--text-dim);
+}
+
+.error {
+  color: var(--warn);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}

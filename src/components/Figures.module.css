@@ -1,0 +1,23 @@
+.figures {
+  display: flex;
+  gap: 40px;
+  margin: 20px 0 28px;
+}
+
+.figures dt {
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.figures dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.note {
+  margin-left: 10px;
+  color: var(--text-dim);
+  font-size: 13px;
+  font-weight: 400;
+}

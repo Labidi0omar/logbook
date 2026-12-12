@@ -1,0 +1,79 @@
+.note {
+  color: var(--text-dim);
+}
+
+.problem {
+  color: var(--warn);
+}
+
+.providers {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.providers li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.providers li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.key {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 32px;
+  align-items: start;
+  padding: 14px 0;
+}
+
+.key .note {
+  font-size: 13px;
+}
+
+.keyRow {
+  display: flex;
+  gap: 8px;
+}
+
+.keyRow input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--line-field);
+  border-radius: var(--radius);
+  background: var(--bg-field);
+}
+
+.log {
+  margin-top: 8px;
+}
+
+.log summary {
+  width: fit-content;
+  padding: 4px 0;
+}
+
+.failure {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.failure pre {
+  overflow: auto;
+  max-height: 220px;
+  margin: 6px 0 0;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--bg-field);
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

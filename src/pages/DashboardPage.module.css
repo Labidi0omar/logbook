@@ -1,0 +1,132 @@
+.page {
+  max-width: 860px;
+}
+
+.page section {
+  margin-top: 28px;
+}
+
+.page section > h2 {
+  margin-bottom: 10px;
+}
+
+.empty {
+  margin: 8px 0 16px;
+  color: var(--text-dim);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 16px 8px;
+  border: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: none;
+  text-align: left;
+}
+
+.open:hover {
+  background: var(--bg-hover);
+}
+
+.cardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px 14px;
+}
+
+.cardName > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Keeps the cards in step, whatever the length of the note. */
+.leftOff {
+  display: -webkit-box;
+  overflow: hidden;
+  flex: 1;
+  max-height: 4.5em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+
+.cardName {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.dim {
+  color: var(--text-dim);
+}
+
+.error {
+  color: var(--warn);
+}
+
+.goals {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.goals li {
+  border-bottom: 1px solid var(--line);
+}
+
+.goal {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) 170px 80px 110px;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 10px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.goal:hover {
+  background: var(--bg-hover);
+}
+
+.goal > :last-child {
+  text-align: right;
+}
+
+.goalTitle {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

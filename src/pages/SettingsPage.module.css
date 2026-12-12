@@ -1,0 +1,62 @@
+.page {
+  max-width: 720px;
+}
+
+.lead,
+.note {
+  color: var(--text-dim);
+}
+
+.section {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.folder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 10px 0;
+}
+
+.folder p {
+  margin-top: 2px;
+}
+
+.folder code {
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: 13px;
+  user-select: all;
+}
+
+.buttons {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.error {
+  color: var(--warn);
+}
+
+.check {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.check input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+
+.checkHint {
+  display: block;
+  color: var(--text-dim);
+}

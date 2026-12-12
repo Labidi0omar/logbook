@@ -1,0 +1,48 @@
+.row {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 32px;
+  align-items: start;
+  padding: 14px 0;
+}
+
+.hint {
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.error {
+  display: block;
+  color: var(--warn);
+}
+
+.control {
+  width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--line-field);
+  border-radius: var(--radius);
+  background: var(--bg-field);
+}
+
+.control[aria-invalid="true"] {
+  border-color: var(--warn);
+}
+
+.number {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-dim);
+}
+
+.number .control {
+  width: 72px;
+  color: var(--text);
+}
+
+.list {
+  display: block;
+  resize: none;
+  font-family: var(--mono);
+  font-size: 13px;
+}

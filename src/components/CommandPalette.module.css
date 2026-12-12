@@ -1,0 +1,61 @@
+.dialog {
+  width: min(520px, 92vw);
+  margin-top: 14vh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.content input {
+  width: 100%;
+  padding: 13px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  font-size: 15px;
+}
+
+/* The list below already shows where the keyboard is. */
+.content input:focus-visible {
+  outline: none;
+}
+
+.content ul {
+  overflow-y: auto;
+  max-height: 50vh;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.content li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  cursor: default;
+}
+
+.content li[aria-selected="true"] {
+  background: var(--bg-hover);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

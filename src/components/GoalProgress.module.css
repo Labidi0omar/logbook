@@ -1,0 +1,21 @@
+.progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.track {
+  overflow: hidden;
+  width: 64px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.track > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}

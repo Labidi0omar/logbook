@@ -1,0 +1,25 @@
+.badge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  width: fit-content;
+  margin-top: 14px;
+  padding: 3px 11px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.badge button {
+  overflow: hidden;
+  max-width: 260px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-decoration: underline;
+  text-overflow: ellipsis;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}

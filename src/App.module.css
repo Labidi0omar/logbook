@@ -1,0 +1,57 @@
+.app {
+  display: grid;
+  grid-template-columns: 196px 1fr;
+  height: 100vh;
+}
+
+.content {
+  overflow-y: auto;
+  padding: 28px 36px 48px;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 860px;
+  margin-bottom: 24px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.drop {
+  position: fixed;
+  z-index: 1;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  font-size: 16px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.notices {
+  position: fixed;
+  right: 24px;
+  bottom: 20px;
+  max-width: 440px;
+}
+
+.notices p {
+  padding: 9px 14px;
+  border: 1px solid var(--line-field);
+  border-radius: var(--radius);
+  background: var(--bg-field);
+  overflow-wrap: anywhere;
+}
+
+.notices .failed {
+  border-color: var(--warn);
+  color: var(--warn);
+}

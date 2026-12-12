@@ -1,0 +1,47 @@
+[package]
+name = "logbook"
+version = "0.1.0"
+description = "A personal project command center that remembers where you left off"
+edition = "2021"
+license = "MIT"
+
+[lib]
+name = "logbook_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+keyring = "4.2.0"
+process-wrap = { version = "11.1.0", default-features = false, features = ["std", "creation-flags", "job-object", "process-group"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json", "rustls", "system-proxy"] }
+chrono = "0.4.46"
+dunce = "1.0.5"
+git2 = { version = "0.21.0", default-features = false }
+notify = "9.0.0"
+regex = "1.13.2"
+rusqlite = { version = "0.44", features = ["bundled", "fallible_uint"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tauri = { version = "2.13", features = ["protocol-asset", "tray-icon"] }
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+thiserror = "2.0.21"
+ts-rs = "12.0.1"
+tauri-plugin-global-shortcut = "2.4.1"
+tauri-plugin-autostart = "2"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[profile.release]
+lto = "thin"
+strip = true
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dev-dependencies]
+chrono-tz = "0.10.4"
+tempfile = "3.27.0"

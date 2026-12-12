@@ -1,0 +1,74 @@
+.dialog {
+  width: 420px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.dialog p {
+  margin-top: 8px;
+}
+
+.dialog .dim {
+  color: var(--text-dim);
+}
+
+.dialog .error {
+  color: var(--warn);
+}
+
+.choices {
+  margin-top: 12px;
+}
+
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.choices input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reason {
+  display: block;
+  margin-top: 14px;
+}
+
+.reason input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 9px;
+  border: 1px solid var(--line-field);
+  border-radius: var(--radius);
+  background: var(--bg-field);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}

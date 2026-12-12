@@ -1,0 +1,115 @@
+.page {
+  max-width: 860px;
+}
+
+.active {
+  margin-top: 20px;
+}
+
+.none {
+  margin: 8px 0 20px;
+  color: var(--text-dim);
+}
+
+.amount {
+  margin-left: 4px;
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.group {
+  margin-bottom: 14px;
+}
+
+.group summary {
+  width: fit-content;
+  padding: 4px 0;
+  font-weight: 600;
+}
+
+.list {
+  margin: 8px 0 20px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.list li {
+  border-bottom: 1px solid var(--line);
+}
+
+.project {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) minmax(0, 1fr) 150px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 10px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.project:hover {
+  background: var(--bg-hover);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status,
+.group .name,
+.group .week {
+  color: var(--text-dim);
+}
+
+.group .dot {
+  opacity: 0.5;
+}
+
+.week {
+  text-align: right;
+}
+
+.create {
+  margin-top: 20px;
+}
+
+.create p {
+  margin-bottom: 10px;
+  color: var(--text-dim);
+}
+
+.createRow {
+  display: flex;
+  gap: 8px;
+}
+
+.createRow input {
+  width: 280px;
+  padding: 6px 9px;
+  border: 1px solid var(--line-field);
+  border-radius: var(--radius);
+  background: var(--bg-field);
+}
+
+.create .error {
+  margin: 8px 0 0;
+  color: var(--warn);
+}

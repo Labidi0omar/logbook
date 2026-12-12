@@ -1,0 +1,78 @@
+.card {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.latest {
+  padding: 18px 20px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-field);
+}
+
+.when {
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.lines {
+  margin: 8px 0 0;
+}
+
+.lines > div {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  padding: 3px 0;
+}
+
+.lines dt {
+  color: var(--text-dim);
+}
+
+.lines dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.latest .lines {
+  font-size: 16px;
+}
+
+.latest .lines > div {
+  padding: 5px 0;
+}
+
+.latest .next dd {
+  font-weight: 600;
+}
+
+.problem {
+  margin-top: 8px;
+  color: var(--warn);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.form {
+  margin-top: 10px;
+}
+
+.form label {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  align-items: center;
+  padding: 3px 0;
+  color: var(--text-dim);
+}
+
+.form input {
+  padding: 6px 9px;
+  border: 1px solid var(--line-field);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+}
