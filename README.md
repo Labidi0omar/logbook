@@ -2,8 +2,16 @@
 
 With several side projects, the code isn't the hard part. Remembering where you stopped is. Logbook is a desktop tray app that works out what you did from git, and has the coding agent you already use (Claude Code or Codex) write a "where I left off" note after each session: what you were doing, what is broken and what comes next. It also keeps you to 2 active projects at a time, and hands a bug you are stuck on to your agent with one hotkey. There is nothing to fill in and no server, and you only sign in with GitHub if you want to.
 
-<!-- SCREENSHOT 1: the first page, with the next step and the stacks. Use made-up projects. -->
-<!-- SCREENSHOT 2: the same page in a narrow window next to Claude. Use made-up projects. -->
+![The first page: the next step of the project, the work of the last 60 days, and what was done](docs/home.png)
+
+![The plan of a project as a board, from ideas to done](docs/plan.png)
+
+<p>
+  <img src="docs/history.png" width="71%" alt="The history of a project: what you asked, what was done and what comes next">
+  <img src="docs/narrow.png" width="27.3%" alt="The same app in a narrow window">
+</p>
+
+<sub>The projects in these pictures are made up.</sub>
 
 **Status: 0.1, early.** It is built and used on Windows 11 with Claude Code. Codex was only tested with a stand-in. macOS and Linux should work, but there only the Claude app can be opened and not a terminal. Nobody has tried them yet.
 
