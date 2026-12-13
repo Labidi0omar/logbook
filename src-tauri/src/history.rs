@@ -1,6 +1,7 @@
-//! Work per day for the heatmap and the week view, read from the daily tables.
+//! Work per day: for the heatmap and the week view, read from the daily tables,
+//! and every commit for the git history.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use chrono::{Days, NaiveDate, TimeZone};
 use rusqlite::Connection;
@@ -50,6 +51,137 @@ pub struct Total {
     pub commits: u32,
     /// How often the user asked for help with "I'm stuck".
     pub stuck: u32,
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct GitCommit {
+    pub hash: String,
+    pub title: String,
+    pub insertions: u32,
+    pub deletions: u32,
+    #[ts(type = "number")]
+    pub at: i64,
+}
+
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+pub struct GitHistory {
+    /// Only days with commits, newest first.
+    pub days: Vec<GitDay>,
+    /// There are older days.
+    pub more: bool,
+}
+
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+pub struct GitDay {
+    /// `YYYY-MM-DD`
+    pub date: String,
+    pub projects: Vec<ProjectCommits>,
+}
+
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+pub struct ProjectCommits {
+    pub project_id: i32,
+    /// Newest first.
+    pub commits: Vec<GitCommit>,
+}
+
+/// The commits since then, newest first, each with its project. Without a
+/// `project_id` those of all projects.
+pub fn commits_since(
+    connection: &Connection,
+    project_id: Option<i64>,
+    start: i64,
+) -> Result<Vec<(i32, GitCommit)>> {
+    Ok(connection
+        .prepare_cached(
+            "SELECT project_id, hash, message, insertions, deletions, ts
+             FROM commits JOIN repos ON repos.id = repo_id
+             WHERE ts >= ?1 AND NOT is_ignored AND (?2 IS NULL OR project_id = ?2)
+             ORDER BY ts DESC",
+        )?
+        .query_map((start, project_id), |row| {
+            let message: String = row.get(2)?;
+            let commit = GitCommit {
+                hash: row.get(1)?,
+                title: message.lines().next().unwrap_or_default().to_owned(),
+                insertions: row.get(3)?,
+                deletions: row.get(4)?,
+                at: row.get(5)?,
+            };
+            Ok((row.get(0)?, commit))
+        })?
+        .collect::<rusqlite::Result<_>>()?)
+}
+
+/// The commits of the latest `limit` days that have any.
+pub fn git<Tz: TimeZone>(
+    connection: &Connection,
+    calendar: &Calendar<Tz>,
+    project_id: Option<i64>,
+    limit: u32,
+) -> Result<GitHistory> {
+    let dates = connection
+        .prepare_cached(
+            "SELECT DISTINCT day FROM daily_stats
+             WHERE commits > 0 AND (?1 IS NULL OR project_id = ?1)
+             ORDER BY day DESC LIMIT ?2",
+        )?
+        .query_map((project_id, limit.saturating_add(1)), |row| row.get(0))?
+        .collect::<rusqlite::Result<Vec<String>>>()?;
+    let limit = limit as usize;
+    let more = dates.len() > limit;
+    let oldest = dates.iter().take(limit).next_back();
+    let oldest = oldest.and_then(|day| day.parse().ok());
+    let commits = match oldest.and_then(|day| calendar.start_of(day)) {
+        Some(start) => commits_since(connection, project_id, start)?,
+        None => Vec::new(),
+    };
+    Ok(GitHistory {
+        days: by_day(calendar, commits),
+        more,
+    })
+}
+
+/// The latest commits with this text in the title, or with this hash.
+pub fn find_commits<Tz: TimeZone>(
+    connection: &Connection,
+    calendar: &Calendar<Tz>,
+    project_id: Option<i64>,
+    text: &str,
+) -> Result<GitHistory> {
+    let text = text.to_lowercase();
+    let mut commits = commits_since(connection, project_id, i64::MIN)?;
+    commits.retain(|(_, commit)| {
+        commit.title.to_lowercase().contains(&text) || commit.hash.starts_with(&text)
+    });
+    commits.truncate(crate::config::GIT_SEARCH_SHOWN);
+    Ok(GitHistory {
+        days: by_day(calendar, commits),
+        more: false,
+    })
+}
+
+fn by_day<Tz: TimeZone>(calendar: &Calendar<Tz>, commits: Vec<(i32, GitCommit)>) -> Vec<GitDay> {
+    let mut days: BTreeMap<NaiveDate, Vec<ProjectCommits>> = BTreeMap::new();
+    for (project_id, commit) in commits {
+        let projects = days.entry(calendar.day_of(commit.at)).or_default();
+        match projects.iter_mut().find(|p| p.project_id == project_id) {
+            Some(project) => project.commits.push(commit),
+            None => projects.push(ProjectCommits {
+                project_id,
+                commits: vec![commit],
+            }),
+        }
+    }
+    let day = |(date, projects): (NaiveDate, _)| GitDay {
+        date: date.to_string(),
+        projects,
+    };
+    days.into_iter().rev().map(day).collect()
 }
 
 /// Every day the heatmap shows, also the ones without work. The first one is a
@@ -186,6 +318,34 @@ mod tests {
                 Ok(())
             })
             .unwrap();
+    }
+
+    #[test]
+    fn commits_are_found_by_title_or_hash() {
+        with_work(|c| {
+            c.execute_batch(
+                "INSERT INTO repos (id, project_id, path) VALUES (1, 1, 'one'), (2, 2, 'two');
+                 INSERT INTO commits VALUES
+                    ('abc1', 1, 1767603600, '', 'Fix the MAP', 0, 0, 0, 0),
+                    ('def2', 2, 1767690000, '', 'Draw the map', 0, 0, 0, 0),
+                    ('fff3', 2, 1767690000, '', 'Other', 0, 0, 0, 0);",
+            )
+            .unwrap();
+            let calendar = Calendar {
+                zone: Rome,
+                cutoff_hour: 4,
+            };
+            let find = |project, text| {
+                let days = find_commits(c, &calendar, project, text).unwrap().days;
+                let projects = days.into_iter().flat_map(|day| day.projects);
+                let commits = projects.flat_map(|project| project.commits);
+                commits.map(|commit| commit.hash).collect::<Vec<_>>()
+            };
+            assert_eq!(find(None, "Map"), ["def2", "abc1"]);
+            assert_eq!(find(Some(1), "map"), ["abc1"]);
+            assert_eq!(find(None, "FFF3"), ["fff3"]);
+            assert!(find(None, "%").is_empty());
+        });
     }
 
     fn day(text: &str) -> NaiveDate {

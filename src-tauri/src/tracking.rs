@@ -12,8 +12,8 @@ use crate::days::{self, Calendar};
 use crate::db::Db;
 use crate::error::Result;
 use crate::git::{self, Scan};
-use crate::sessions;
 use crate::settings::Settings;
+use crate::{github, sessions};
 
 /// Reads one repo and stores the result. Returns whether any commit changed.
 pub fn scan_repo(db: &Db, repo_id: i64, now: i64) -> Result<bool> {
@@ -26,9 +26,12 @@ pub fn scan_repo(db: &Db, repo_id: i64, now: i64) -> Result<bool> {
             )
             .optional()?;
         let settings = Settings::load(connection)?;
-        Ok(repo.map(|(path, tips)| (path, tips, settings)))
+        let account = github::account(connection)?;
+        let mut emails = settings.author_emails.clone();
+        emails.extend(account.into_iter().flat_map(|account| account.emails));
+        Ok(repo.map(|(path, tips)| (path, tips, settings, emails)))
     })?;
-    let Some((path, tips, settings)) = found else {
+    let Some((path, tips, settings, emails)) = found else {
         return Ok(false);
     };
     let known: Option<Vec<String>> = tips.as_deref().and_then(|t| serde_json::from_str(t).ok());
@@ -36,7 +39,7 @@ pub fn scan_repo(db: &Db, repo_id: i64, now: i64) -> Result<bool> {
     // The slow part runs without holding the database.
     let path = Path::new(&path);
     let scan = if path.is_dir() {
-        git::scan(path, &settings.author_emails, known.as_deref()).map_err(|e| e.to_string())
+        git::scan(path, &emails, known.as_deref()).map_err(|e| e.to_string())
     } else {
         Err("Folder not found.".to_owned())
     };
@@ -65,10 +68,9 @@ fn store(
     let transaction = connection.transaction()?;
     let mut changed = 0;
 
-    let problem = scan
-        .emails
-        .is_empty()
-        .then_some("No email in your git config. Add yours in Settings.");
+    let problem = scan.emails.is_empty().then_some(
+        "No email in your git config. Sign in with GitHub or add your email in Settings.",
+    );
     // `tips IS ?5` fails if the repo was unlinked, or marked for a full read,
     // while this scan ran. Its result is out of date then, and another scan follows.
     let current = transaction.execute(
@@ -162,11 +164,19 @@ struct Tally {
     timed_seconds: i64,
 }
 
-/// One project's commit times and timed spans.
-type Work = (Vec<i64>, Vec<(i64, i64)>);
+type Span = (i64, i64);
 
-/// Recomputes sessions and daily numbers from the stored commits and the
-/// sessions started by hand. A running one counts up to `now`.
+/// What is known about one project's time.
+#[derive(Default)]
+struct Work {
+    commits: Vec<i64>,
+    timers: Vec<Span>,
+    chats: Vec<Span>,
+}
+
+/// Recomputes sessions and daily numbers from the stored commits, the sessions
+/// started by hand and the time with Claude Code. A running session counts up to
+/// `now`.
 pub fn rebuild<Tz: TimeZone>(connection: &mut Connection, zone: Tz, now: i64) -> Result<()> {
     let settings = Settings::load(connection)?;
     let calendar = Calendar {
@@ -189,13 +199,29 @@ pub fn rebuild<Tz: TimeZone>(connection: &mut Connection, zone: Tz, now: i64) ->
              FROM timers ORDER BY start_ts",
         )?
         .query_map([now], |row| Ok((row.get(0)?, (row.get(1)?, row.get(2)?))))?
-        .collect::<rusqlite::Result<Vec<(i64, (i64, i64))>>>()?;
+        .collect::<rusqlite::Result<Vec<(i64, Span)>>>()?;
+    let chats = transaction
+        .prepare(
+            "SELECT project_id, span.value ->> 0, span.value ->> 1
+             FROM chats, json_each(chats.active) AS span WHERE ?1 AND NOT hidden",
+        )?
+        .query_map([settings.count_chats], |row| {
+            Ok((row.get(0)?, (row.get(1)?, row.get(2)?)))
+        })?
+        .collect::<rusqlite::Result<Vec<(i64, Span)>>>()?;
     let mut by_project: BTreeMap<i64, Work> = BTreeMap::new();
     for (project, ts) in commit_times {
-        by_project.entry(project).or_default().0.push(ts);
+        by_project.entry(project).or_default().commits.push(ts);
     }
+    // Measured, and not only guessed from commits.
+    let mut measured: Vec<Span> = Vec::new();
     for (project, span) in timers {
-        by_project.entry(project).or_default().1.push(span);
+        by_project.entry(project).or_default().timers.push(span);
+        measured.push(span);
+    }
+    for (project, span) in chats {
+        by_project.entry(project).or_default().chats.push(span);
+        measured.push(span);
     }
 
     transaction.execute_batch(
@@ -203,16 +229,17 @@ pub fn rebuild<Tz: TimeZone>(connection: &mut Connection, zone: Tz, now: i64) ->
     )?;
     let mut spans = Vec::new();
     let mut totals: BTreeMap<NaiveDate, Tally> = BTreeMap::new();
-    for (project, (times, timed)) in &by_project {
+    for (project, work) in &by_project {
         let mut daily: BTreeMap<NaiveDate, Tally> = BTreeMap::new();
-        for ts in times {
+        for ts in &work.commits {
             let day = calendar.day_of(*ts);
             daily.entry(day).or_default().commits += 1;
             totals.entry(day).or_default().commits += 1;
         }
         for session in sessions::combine(
-            times,
-            timed,
+            &work.commits,
+            &work.timers,
+            &work.chats,
             settings.session_gap_minutes,
             settings.session_lead_in_minutes,
         ) {
@@ -230,9 +257,6 @@ pub fn rebuild<Tz: TimeZone>(connection: &mut Connection, zone: Tz, now: i64) ->
                 ))?;
             for (day, seconds) in calendar.split(session.start, session.end) {
                 daily.entry(day).or_default().seconds += seconds;
-                if session.timed {
-                    totals.entry(day).or_default().timed_seconds += seconds;
-                }
             }
             spans.push((session.start, session.end));
         }
@@ -248,6 +272,11 @@ pub fn rebuild<Tz: TimeZone>(connection: &mut Connection, zone: Tz, now: i64) ->
     for (start, end) in sessions::union(spans) {
         for (day, seconds) in calendar.split(start, end) {
             totals.entry(day).or_default().seconds += seconds;
+        }
+    }
+    for (start, end) in sessions::union(measured) {
+        for (day, seconds) in calendar.split(start, end) {
+            totals.entry(day).or_default().timed_seconds += seconds;
         }
     }
     for (day, tally) in totals {

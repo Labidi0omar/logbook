@@ -1,5 +1,5 @@
-//! Full-text search over left-off notes, the inbox and commit messages. The
-//! index is kept up to date by triggers (see `0005_inbox.sql`).
+//! Full-text search over the history, left-off notes, the inbox and commit
+//! messages. The index is kept up to date by triggers (see `0005_inbox.sql`).
 
 use rusqlite::Connection;
 use serde::Serialize;
@@ -11,6 +11,11 @@ use crate::error::Result;
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
 pub struct Found {
+    pub entries: Vec<Hit>,
+    /// What the user asked an AI.
+    pub chats: Vec<Hit>,
+    /// Ideas and plans.
+    pub plan: Vec<Hit>,
     pub cards: Vec<Hit>,
     pub inbox: Vec<Hit>,
     pub commits: Vec<Hit>,
@@ -19,7 +24,7 @@ pub struct Found {
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
 pub struct Hit {
-    /// The id of the card or item, or the commit's hash.
+    /// The id of the entry, card or item, or the commit's hash.
     pub id: String,
     /// The text around the match. Matching and other parts take turns, and the
     /// first one isn't a match (it can be empty).
@@ -32,19 +37,44 @@ pub struct Hit {
 pub fn find(connection: &Connection, query: &str) -> Result<Found> {
     let query = to_match(query);
     Ok(Found {
+        entries: hits(
+            connection,
+            &query,
+            "entry",
+            "ended_at, project_id FROM search JOIN search_entries USING_ID
+             JOIN work_entries ON work_entries.id = CAST(ref AS INTEGER)",
+        )?,
+        chats: hits(
+            connection,
+            &query,
+            "chat",
+            "ended_at, project_id FROM search JOIN search_entries USING_ID
+             JOIN chats ON chats.id = CAST(ref AS INTEGER) AND NOT hidden",
+        )?,
+        plan: hits(
+            connection,
+            &query,
+            "plan",
+            "created_at, project_id FROM search JOIN search_entries USING_ID
+             JOIN plan_items ON plan_items.id = CAST(ref AS INTEGER)",
+        )?,
         cards: hits(
             connection,
             &query,
             "card",
             "session_end, project_id FROM search JOIN search_entries USING_ID
-             JOIN cards ON cards.id = CAST(ref AS INTEGER)",
+             JOIN cards ON cards.id = CAST(ref AS INTEGER)
+                       -- Otherwise it only repeats an entry.
+                       AND (entry_id IS NULL OR edited OR note <> '')",
         )?,
         inbox: hits(
             connection,
             &query,
             "inbox",
             "created_at, project_id FROM search JOIN search_entries USING_ID
-             JOIN inbox_items ON inbox_items.id = CAST(ref AS INTEGER)",
+             JOIN inbox_items ON inbox_items.id = CAST(ref AS INTEGER)
+                             -- Otherwise the idea says the same.
+                             AND (plan_id IS NULL OR inbox_items.kind <> 'text')",
         )?,
         commits: hits(
             connection,
@@ -157,6 +187,11 @@ mod tests {
             )
             .unwrap();
             assert!(find(c, "parser").unwrap().cards.is_empty());
+
+            let entry = crate::entries::add_note(c, 1, "", "Compass idea", 5).unwrap();
+            assert_eq!(find(c, "compass").unwrap().entries.len(), 1);
+            crate::entries::set_note(c, entry.into(), "Other").unwrap();
+            assert!(find(c, "compass").unwrap().entries.is_empty());
 
             inbox::set_note(c, 1, "from grandma").unwrap();
             assert_eq!(find(c, "grandma").unwrap().inbox.len(), 1);

@@ -103,7 +103,9 @@ export function CommandPalette({ commands, onSearch, onClose }: Props) {
               onClick={() => run(command)}
             >
               <span className={styles.dot} style={{ background: command.color }} />
-              <span className={styles.label}>{command.label}</span>
+              <span className={styles.label} title={command.label}>
+                {command.label}
+              </span>
             </li>
           ))}
         </ul>

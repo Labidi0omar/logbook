@@ -1,0 +1,13 @@
+.row {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.row input {
+  width: 20rem;
+}
+
+.error {
+  margin-top: var(--space-xs);
+  color: var(--color-bad);
+}

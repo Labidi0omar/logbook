@@ -1,59 +1,55 @@
 .page {
-  max-width: 860px;
+  composes: page from "../styles/shared.module.css";
 }
 
-.page section {
-  margin-top: 32px;
+.sheet > section {
+  margin-top: var(--space-xl);
 }
 
-.page section > h2 {
-  margin-bottom: 10px;
+.sheet > section:first-child {
+  margin-top: var(--space-lg);
 }
 
-.page dl {
-  margin-bottom: 8px;
+.sheet h2 {
+  margin-bottom: var(--space-md);
 }
 
-.dim,
+.streak {
+  margin-left: var(--space-xs);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 450;
+  letter-spacing: 0;
+}
+
+.dim {
+  color: var(--color-muted);
+}
+
 .note {
-  color: var(--text-dim);
-}
-
-.note {
-  margin-top: 12px;
-  font-size: 13px;
+  margin-top: var(--space-sm);
+  color: var(--color-muted);
 }
 
 .error {
-  margin-top: 8px;
-  color: var(--warn);
+  margin-top: var(--space-xs);
+  color: var(--color-bad);
 }
 
-.bars,
-.columns {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.bars {
+  composes: list from "../styles/shared.module.css";
 }
 
 .bars li {
   display: grid;
-  grid-template-columns: 10px 180px minmax(0, 1fr);
+  grid-template-columns: 11rem minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
-  padding: 5px 0;
-}
-
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+  gap: var(--space-sm);
+  padding: var(--space-2xs) 0;
 }
 
 .name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  composes: cut from "../styles/shared.module.css";
 }
 
 /* The value has a fixed width, so it never squeezes the longest bar. */
@@ -65,21 +61,20 @@
 .bar {
   flex-basis: 0;
   min-width: 2px;
-  height: 14px;
-  border-radius: 0 4px 4px 0;
-  background: var(--accent);
+  height: 18px;
+  border-radius: 5px;
 }
 
 .value {
   flex: none;
-  width: 84px;
-  padding-left: 8px;
+  width: 5.5rem;
+  padding-left: var(--space-xs);
 }
 
 .columns {
+  composes: list from "../styles/shared.module.css";
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  max-width: 560px;
 }
 
 .columns li {
@@ -88,28 +83,47 @@
 
 .plot {
   display: flex;
+  height: 132px;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  height: 126px;
-  border-bottom: 1px solid var(--line);
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--color-rule);
 }
 
 .column {
-  width: 24px;
-  min-height: 2px;
-  margin-top: 3px;
-  border-radius: 4px 4px 0 0;
-  background: var(--accent);
+  width: 28px;
+  min-height: 5px;
+  margin-top: var(--space-2xs);
+  border-radius: 5px;
+  background: var(--color-stone);
 }
 
 .weekday {
   display: block;
-  padding-top: 6px;
-  color: var(--text-dim);
+  padding-top: var(--space-xs);
+  color: var(--color-muted);
+}
+
+.columns li[aria-current] .column {
+  background: var(--color-ink);
 }
 
 .columns li[aria-current] .weekday {
-  color: var(--text);
+  color: var(--color-ink);
   font-weight: 600;
+}
+
+@media (max-width: 819px) {
+  .page h1 {
+    display: none;
+  }
+
+  .sheet > section:first-child {
+    margin-top: var(--space-xs);
+  }
+
+  .bars li {
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
 }

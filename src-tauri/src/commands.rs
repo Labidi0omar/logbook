@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use chrono::{Local, NaiveDate};
 use rusqlite::Connection;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::http::HeaderValue;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, State};
@@ -13,26 +13,37 @@ use tauri_plugin_dialog::{DialogExt, FilePath};
 use tauri_plugin_opener::OpenerExt;
 use ts_rs::TS;
 
-use crate::ai::{api, ProviderId};
+use crate::ai::{api, cli, ProviderId};
 use crate::backup::Backups;
+use crate::bridge::Bridge;
 use crate::cards::{self, CardText};
+use crate::catch_up::{self, CatchUp};
+use crate::connect::{self, Connections};
 use crate::days::Calendar;
 use crate::db::Db;
+use crate::entries::{self, WorkState};
 use crate::error::{AppError, Result};
+use crate::find_projects::{self, Reporters};
+use crate::github::{self, GitHubStatus, SignIn};
 use crate::goals::{self, Goal, GoalEdit, ItemEdit};
-use crate::history::{self, Day, Week};
+use crate::history::{self, Day, GitHistory, Week};
+use crate::home::{self, Home};
 use crate::hotkeys::{self, HotkeyProblems};
 use crate::inbox::{self, Inbox, Pasted, Source};
 use crate::inbox_watch::{self, Problem};
+use crate::open_agent::{self, ClaudeIn};
+use crate::plan::{self, PlanEdit, PlanItem, PlanKind, PlanStage};
 use crate::projects::{self, Activity, FoundRepo, Tracking};
+use crate::repos::{self, CommitDetails, GitTask, Repos};
 use crate::scanner::{self, Scanner};
 use crate::search::{self, Found};
 use crate::settings::Settings;
 use crate::status::{self, Freeze};
+use crate::story::{self, Story};
 use crate::stuck::{self, Situation};
 use crate::summarizer::{self, AiStatus, Summarizer};
 use crate::transfer::{self, ImportPreview};
-use crate::{backup, git, tracking, DataDir, Notice};
+use crate::{backup, chats, config, git, tracking, DataDir, Notice};
 
 /// Also used in `src/lib/api.ts`.
 const PASTED_HEADER: &str = "x-pasted-file";
@@ -213,6 +224,7 @@ fn store_settings(db: &Db, data_dir: &Path, settings: Settings) -> Result<Settin
                 s.day_cutoff_hour,
                 s.session_gap_minutes,
                 s.session_lead_in_minutes,
+                s.count_chats,
             )
         };
         if affects_time(&saved) != affects_time(&before)
@@ -260,7 +272,7 @@ pub fn copy_stuck(
     Ok(prompt)
 }
 
-/// Opens the user's agent on the question, in a new terminal window.
+/// Opens the user's agent on the question.
 #[tauri::command(async)]
 pub fn open_stuck(
     app: AppHandle,
@@ -270,10 +282,11 @@ pub fn open_stuck(
     repo_id: Option<i64>,
     question: String,
     agent: ProviderId,
-) -> Result<()> {
-    stuck::open(&db, &data_dir.0, project_id, repo_id, &question, agent)?;
+) -> Result<ClaudeIn> {
+    let folder = &data_dir.0;
+    let opened = stuck::open(&app, &db, folder, project_id, repo_id, &question, agent)?;
     scanner::announce(&app);
-    Ok(())
+    Ok(opened)
 }
 
 #[tauri::command(async)]
@@ -300,6 +313,11 @@ pub fn get_activity(
 #[tauri::command(async)]
 pub fn get_heatmap(db: State<'_, Db>) -> Result<Vec<Day>> {
     db.with(|connection| history::heatmap(connection, today(&calendar(connection)?)))
+}
+
+#[tauri::command(async)]
+pub fn get_home(db: State<'_, Db>) -> Result<Home> {
+    db.with(|connection| home::load(connection, &calendar(connection)?, Local::now().timestamp()))
 }
 
 #[tauri::command(async)]
@@ -477,6 +495,13 @@ pub fn set_card_note(app: AppHandle, db: State<'_, Db>, card_id: i64, note: Stri
 }
 
 #[tauri::command(async)]
+pub fn finish_step(app: AppHandle, db: State<'_, Db>, card_id: i64, done: bool) -> Result<()> {
+    db.with(|connection| cards::finish_step(connection, card_id, done))?;
+    scanner::announce(&app);
+    Ok(())
+}
+
+#[tauri::command(async)]
 pub fn retry_card(
     app: AppHandle,
     db: State<'_, Db>,
@@ -510,7 +535,7 @@ pub fn add_files(
     let now = Local::now().timestamp();
     let add = |path: &PathBuf| {
         let stored = inbox::copy(&data_dir.0, path)?;
-        inbox::add_file(&db, &stored, Source::Drop, project_id, now)
+        inbox::add_file(&db, &stored, Source::Drop, project_id, None, now)
     };
     let problems = paths
         .iter()
@@ -538,7 +563,14 @@ pub fn add_pasted_file(
         serde_json::from_slice(header.map(HeaderValue::as_bytes).unwrap_or_default())?;
     let stored = inbox::store(&data_dir.0, &pasted.name, content.as_slice())?;
     let now = Local::now().timestamp();
-    inbox::add_file(&db, &stored, Source::Paste, pasted.project_id, now)?;
+    inbox::add_file(
+        &db,
+        &stored,
+        Source::Paste,
+        pasted.project_id,
+        pasted.entry_id,
+        now,
+    )?;
     scanner::announce(&app);
     Ok(())
 }
@@ -608,6 +640,332 @@ pub fn show_item_file(
 #[tauri::command(async)]
 pub fn search(db: State<'_, Db>, query: String) -> Result<Found> {
     db.with(|connection| search::find(connection, &query))
+}
+
+/// The commits of the latest `days` days that have any. With a `text`, the ones
+/// that have it instead.
+#[tauri::command(async)]
+pub fn get_git_history(
+    db: State<'_, Db>,
+    project_id: Option<i64>,
+    days: u32,
+    text: String,
+) -> Result<GitHistory> {
+    db.with(|connection| {
+        let calendar = calendar(connection)?;
+        match text.trim() {
+            "" => history::git(connection, &calendar, project_id, days),
+            text => history::find_commits(connection, &calendar, project_id, text),
+        }
+    })
+}
+
+/// Reads every linked repo, so it takes a moment.
+#[tauri::command(async)]
+pub fn get_repos(db: State<'_, Db>) -> Result<Repos> {
+    let request = db.with(|connection| repos::request(connection))?;
+    request.read(Local::now().timestamp())
+}
+
+#[tauri::command(async)]
+pub fn get_commit(db: State<'_, Db>, hash: String) -> Result<CommitDetails> {
+    let (path, message) = db.with(|connection| repos::find_commit(connection, &hash))?;
+    repos::commit_details(&path, &hash, &message)
+}
+
+#[tauri::command(async)]
+pub fn open_repo_folder(app: AppHandle, db: State<'_, Db>, repo_id: i64) -> Result<()> {
+    let folder = db.with(|connection| repos::folder(connection, repo_id))?;
+    app.opener()
+        .open_path(folder.display().to_string(), None::<&str>)?;
+    Ok(())
+}
+
+/// Opens the repo's page in the browser.
+#[tauri::command(async)]
+pub fn open_repo_page(app: AppHandle, db: State<'_, Db>, repo_id: i64) -> Result<()> {
+    let folder = db.with(|connection| repos::folder(connection, repo_id))?;
+    app.opener()
+        .open_url(repos::page_address(&folder)?, None::<&str>)?;
+    Ok(())
+}
+
+/// Opens the agent in the repo, with the request already written.
+#[tauri::command(async)]
+pub fn ask_git(
+    app: AppHandle,
+    db: State<'_, Db>,
+    repo_id: i64,
+    agent: ProviderId,
+    task: GitTask,
+) -> Result<ClaudeIn> {
+    let (folder, settings, github) = db.with(|connection| {
+        Ok((
+            repos::folder(connection, repo_id)?,
+            Settings::load(connection)?,
+            github::account(connection)?,
+        ))
+    })?;
+    let prompt = task.prompt(github.as_ref().map(|account| account.login.as_str()));
+    open_agent::start(&app, &settings, agent, &folder, &prompt, None)
+}
+
+#[tauri::command(async)]
+pub fn get_catch_up(db: State<'_, Db>, project_id: i64) -> Result<CatchUp> {
+    catch_up::overview(&db, project_id)
+}
+
+#[tauri::command(async)]
+pub fn get_reporters(db: State<'_, Db>) -> Result<Reporters> {
+    db.with(|connection| find_projects::reporters(connection))
+}
+
+/// Reads every session Claude Code has, so it can take a minute.
+#[tauri::command(async)]
+pub fn copy_find_projects(db: State<'_, Db>, bridge: State<'_, Bridge>) -> Result<String> {
+    find_projects::copy(&db, &bridge)
+}
+
+#[tauri::command(async)]
+pub fn open_find_projects(
+    app: AppHandle,
+    db: State<'_, Db>,
+    bridge: State<'_, Bridge>,
+    agent: ProviderId,
+) -> Result<ClaudeIn> {
+    find_projects::open(&app, &db, &bridge, agent)
+}
+
+#[tauri::command(async)]
+pub fn copy_catch_up(
+    db: State<'_, Db>,
+    bridge: State<'_, Bridge>,
+    project_id: i64,
+) -> Result<String> {
+    catch_up::copy(&db, &bridge, project_id)
+}
+
+#[tauri::command(async)]
+pub fn open_catch_up(
+    app: AppHandle,
+    db: State<'_, Db>,
+    bridge: State<'_, Bridge>,
+    project_id: i64,
+    agent: ProviderId,
+) -> Result<ClaudeIn> {
+    catch_up::open(&app, &db, &bridge, project_id, agent)
+}
+
+#[tauri::command(async)]
+pub fn get_story(
+    db: State<'_, Db>,
+    data_dir: State<'_, DataDir>,
+    project_id: i64,
+) -> Result<Story> {
+    db.with(|connection| story::load(connection, &data_dir.0, &calendar(connection)?, project_id))
+}
+
+/// Opens the session in Claude Code again.
+#[tauri::command(async)]
+pub fn continue_chat(app: AppHandle, db: State<'_, Db>, chat_id: i64) -> Result<()> {
+    let (chat, settings) = db.with(|connection| {
+        Ok((
+            stored_chat(connection, chat_id)?,
+            Settings::load(connection)?,
+        ))
+    })?;
+    open_agent::resume(&app, &settings, Path::new(&chat.folder), &chat.session)
+}
+
+fn stored_chat(connection: &Connection, id: i64) -> Result<chats::Stored> {
+    chats::find(connection, id)?
+        .ok_or_else(|| AppError::InvalidInput("That session doesn't exist anymore.".into()))
+}
+
+/// Has the user's AI read the session and write down its features.
+#[tauri::command(async)]
+pub fn summarize_chat(app: AppHandle, db: State<'_, Db>, chat_id: i64) -> Result<()> {
+    let chat = db.with(|connection| stored_chat(connection, chat_id))?;
+    off_the_runtime(|| summarizer::summarize_chat(&app, &chat))?;
+    scanner::announce(&app);
+    Ok(())
+}
+
+/// Deletes a card with everything on it. Pictures stay with the project.
+#[tauri::command(async)]
+pub fn delete_session(
+    app: AppHandle,
+    db: State<'_, Db>,
+    chat_id: Option<i64>,
+    entry_ids: Vec<i64>,
+) -> Result<()> {
+    db.with(|connection| {
+        let transaction = connection.transaction()?;
+        for id in entry_ids {
+            entries::delete(&transaction, id)?;
+        }
+        if let Some(id) = chat_id {
+            chats::forget(&transaction, id)?;
+        }
+        Ok(transaction.commit()?)
+    })?;
+    // The time of a deleted session no longer counts.
+    scanner::recount(&app)
+}
+
+/// Where in the history something new belongs.
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct Moment {
+    /// Empty if it isn't about a session.
+    session: String,
+    /// The end of that session. `null` is now.
+    #[ts(type = "number | null")]
+    at: Option<i64>,
+}
+
+impl Moment {
+    fn time(&self) -> i64 {
+        self.at.unwrap_or_else(|| Local::now().timestamp())
+    }
+}
+
+/// Returns its id, to add pictures to it.
+#[tauri::command(async)]
+pub fn add_note(
+    app: AppHandle,
+    db: State<'_, Db>,
+    project_id: i64,
+    moment: Moment,
+    note: String,
+) -> Result<i32> {
+    let (session, at) = (&moment.session, moment.time());
+    let id = db.with(|connection| entries::add_note(connection, project_id, session, &note, at))?;
+    scanner::announce(&app);
+    Ok(id)
+}
+
+#[tauri::command(async)]
+pub fn add_feature(
+    app: AppHandle,
+    db: State<'_, Db>,
+    project_id: i64,
+    moment: Moment,
+    name: String,
+    state: WorkState,
+) -> Result<()> {
+    let (session, at) = (&moment.session, moment.time());
+    db.with(|connection| {
+        let calendar = calendar(connection)?;
+        entries::add_feature(connection, &calendar, project_id, session, &name, state, at)
+    })?;
+    scanner::announce(&app);
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn set_entry_note(
+    app: AppHandle,
+    db: State<'_, Db>,
+    entry_id: i64,
+    note: String,
+) -> Result<()> {
+    db.with(|connection| entries::set_note(connection, entry_id, &note))?;
+    scanner::announce(&app);
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn set_entry_state(
+    app: AppHandle,
+    db: State<'_, Db>,
+    entry_id: i64,
+    state: WorkState,
+) -> Result<()> {
+    db.with(|connection| entries::set_state(connection, entry_id, state))?;
+    scanner::announce(&app);
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn connections() -> Result<Connections> {
+    connect::status()
+}
+
+#[tauri::command(async)]
+pub fn connect_agent(bridge: State<'_, Bridge>, agent: ProviderId) -> Result<()> {
+    connect::connect(&bridge, agent)
+}
+
+#[tauri::command(async)]
+pub fn disconnect_agent(agent: ProviderId) -> Result<()> {
+    connect::disconnect(agent)
+}
+
+#[tauri::command(async)]
+pub fn get_plan(
+    db: State<'_, Db>,
+    data_dir: State<'_, DataDir>,
+    project_id: i64,
+) -> Result<Vec<PlanItem>> {
+    db.with(|connection| plan::load(connection, &data_dir.0, project_id))
+}
+
+#[tauri::command(async)]
+pub fn add_plan_item(
+    app: AppHandle,
+    db: State<'_, Db>,
+    project_id: i64,
+    title: String,
+    kind: Option<PlanKind>,
+    stage: PlanStage,
+) -> Result<()> {
+    let now = Local::now().timestamp();
+    db.with(|connection| plan::add(connection, project_id, &title, kind, stage, now))?;
+    scanner::announce(&app);
+    Ok(())
+}
+
+/// Makes an idea of something in the inbox.
+#[tauri::command(async)]
+pub fn plan_inbox_item(
+    app: AppHandle,
+    db: State<'_, Db>,
+    item_id: i64,
+    project_id: i64,
+    title: String,
+    kind: Option<PlanKind>,
+) -> Result<()> {
+    let now = Local::now().timestamp();
+    db.with(|connection| plan::add_from_inbox(connection, item_id, project_id, &title, kind, now))?;
+    scanner::announce(&app);
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn edit_plan_item(
+    app: AppHandle,
+    db: State<'_, Db>,
+    project_id: i64,
+    title: String,
+    edit: PlanEdit,
+) -> Result<()> {
+    let now = Local::now().timestamp();
+    db.with(|connection| plan::edit(connection, project_id, &title, &edit, now))?;
+    scanner::announce(&app);
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn delete_plan_item(
+    app: AppHandle,
+    db: State<'_, Db>,
+    project_id: i64,
+    title: String,
+) -> Result<()> {
+    db.with(|connection| plan::delete(connection, project_id, &title))?;
+    scanner::announce(&app);
+    Ok(())
 }
 
 #[tauri::command(async)]
@@ -684,6 +1042,49 @@ pub fn ai_status(db: State<'_, Db>) -> Result<AiStatus> {
 #[tauri::command(async)]
 pub fn test_ai(app: AppHandle, provider: ProviderId) -> Result<()> {
     off_the_runtime(|| summarizer::test(&app, provider))
+}
+
+/// Runs the agent's own sign-in, and returns once the user is done with it.
+#[tauri::command(async)]
+pub fn sign_in(app: AppHandle, db: State<'_, Db>, provider: ProviderId) -> Result<()> {
+    cli::sign_in(provider)?;
+    db.with(|connection| summarizer::unblock(connection, provider))?;
+    scanner::announce(&app);
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn github_status(db: State<'_, Db>, sign_in: State<'_, SignIn>) -> Result<GitHubStatus> {
+    github::status(&db, &sign_in)
+}
+
+/// Returns with a code for the user, and goes on in the background.
+#[tauri::command(async)]
+pub fn github_sign_in(
+    app: AppHandle,
+    db: State<'_, Db>,
+    sign_in: State<'_, SignIn>,
+) -> Result<GitHubStatus> {
+    off_the_runtime(|| github::start(&app))?;
+    github::status(&db, &sign_in)
+}
+
+/// Opens the page where the user types the code.
+#[tauri::command(async)]
+pub fn github_open(app: AppHandle) -> Result<()> {
+    Ok(app
+        .opener()
+        .open_url(config::GITHUB_CODE_PAGE, None::<&str>)?)
+}
+
+#[tauri::command(async)]
+pub fn github_cancel(sign_in: State<'_, SignIn>) {
+    sign_in.cancel();
+}
+
+#[tauri::command(async)]
+pub fn github_sign_out(app: AppHandle) -> Result<()> {
+    github::sign_out(&app)
 }
 
 #[tauri::command(async)]

@@ -1,79 +1,75 @@
 .note {
-  color: var(--text-dim);
+  max-width: 65ch;
+  color: var(--color-muted);
 }
 
 .problem {
-  color: var(--warn);
+  color: var(--color-bad);
 }
 
 .providers {
-  margin: 6px 0;
-  padding: 0;
-  list-style: none;
+  composes: list from "../styles/shared.module.css";
+  margin: var(--space-xs) 0;
 }
 
 .providers li {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 9px 0;
-  border-top: 1px solid var(--line);
+  gap: var(--space-lg);
+  padding: var(--space-sm) 0;
 }
 
-.providers li:last-child {
-  border-bottom: 1px solid var(--line);
+.providers li + li {
+  border-top: 1px solid var(--color-rule);
 }
 
 .key {
   display: grid;
-  grid-template-columns: 1fr 280px;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) 260px;
   align-items: start;
-  padding: 14px 0;
+  gap: var(--space-lg);
+  padding: var(--space-md) 0;
 }
 
-.key .note {
-  font-size: 13px;
+.key label {
+  font-weight: 560;
 }
 
 .keyRow {
   display: flex;
-  gap: 8px;
+  gap: var(--space-xs);
 }
 
 .keyRow input {
   flex: 1;
   min-width: 0;
-  padding: 6px 9px;
-  border: 1px solid var(--line-field);
-  border-radius: var(--radius);
-  background: var(--bg-field);
 }
 
 .log {
-  margin-top: 8px;
-}
-
-.log summary {
-  width: fit-content;
-  padding: 4px 0;
+  margin-top: var(--space-xs);
 }
 
 .failure {
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
+  padding: var(--space-xs) 0;
+  border-top: 1px solid var(--color-rule);
 }
 
 .failure pre {
   overflow: auto;
   max-height: 220px;
-  margin: 6px 0 0;
-  padding: 10px;
-  border-radius: var(--radius);
-  background: var(--bg-field);
-  font-family: var(--mono);
-  font-size: 12px;
+  margin: var(--space-xs) 0 0;
+  padding: var(--space-sm);
+  border-radius: var(--radius-control);
+  background: var(--color-fill);
+  font-size: var(--text-xs);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+@media (max-width: 819px) {
+  .key {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xs);
+  }
 }

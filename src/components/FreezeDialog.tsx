@@ -39,7 +39,7 @@ export function FreezeDialog({ title, choices, runningId, confirm, onConfirm, on
       <form onSubmit={submit}>
         <h2>{title}</h2>
         <p className={styles.dim}>
-          A frozen project keeps its notes, and its commits are still tracked.
+          A frozen project keeps its notes, and its commits are still tracked
         </p>
         {others.length > 0 && (
           <div className={styles.choices} role="radiogroup" aria-label="Project to freeze">
@@ -52,12 +52,14 @@ export function FreezeDialog({ title, choices, runningId, confirm, onConfirm, on
                   onChange={() => setChosen(project.id)}
                 />
                 <span className={styles.dot} style={{ background: project.color }} />
-                <span className={styles.name}>{project.name}</span>
+                <span className={styles.name} title={project.name}>
+                  {project.name}
+                </span>
               </label>
             ))}
           </div>
         )}
-        {chosen !== null && chosen === runningId && <p>Its running session will be stopped.</p>}
+        {chosen !== null && chosen === runningId && <p>Its running session will be stopped</p>}
         <label className={styles.reason}>
           Why? (optional)
           <input

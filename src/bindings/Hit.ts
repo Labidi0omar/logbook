@@ -2,7 +2,7 @@
 
 export type Hit = { 
 /**
- * The id of the card or item, or the commit's hash.
+ * The id of the entry, card or item, or the commit's hash.
  */
 id: string, 
 /**

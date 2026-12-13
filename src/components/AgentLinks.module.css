@@ -1,0 +1,46 @@
+.box {
+  composes: panel from "../styles/shared.module.css";
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-sm) var(--space-lg);
+  padding: 20px;
+}
+
+.agents {
+  display: grid;
+  justify-items: stretch;
+  gap: var(--space-xs);
+}
+
+.box > p {
+  grid-column: 1 / -1;
+}
+
+.box p:empty {
+  display: none;
+}
+
+.title {
+  font-weight: 560;
+}
+
+.dim {
+  composes: dim from "../styles/shared.module.css";
+  max-width: 60ch;
+}
+
+.error {
+  composes: error from "../styles/shared.module.css";
+}
+
+@media (max-width: 819px) {
+  .box {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agents {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}

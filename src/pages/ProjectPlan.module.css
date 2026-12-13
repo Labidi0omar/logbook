@@ -1,0 +1,176 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.add {
+  min-width: 0;
+  flex: 1;
+}
+
+.add input {
+  width: 100%;
+  min-height: 46px;
+  padding-inline: var(--space-md);
+}
+
+.error {
+  composes: error from "../styles/shared.module.css";
+}
+
+.dim {
+  composes: dim from "../styles/shared.module.css";
+  max-width: 52ch;
+}
+
+.page .group {
+  margin: 0;
+}
+
+.page .group + .group {
+  margin-top: 32px;
+}
+
+.page .group h2 {
+  margin-bottom: var(--space-2xs);
+  font-size: var(--text-md);
+}
+
+.group h2 span {
+  margin-left: var(--space-2xs);
+  color: var(--color-muted);
+  font-weight: 450;
+}
+
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--kind);
+}
+
+.group details {
+  margin-top: var(--space-2xs);
+}
+
+.group summary {
+  width: fit-content;
+  padding: var(--space-2xs) 0;
+  color: var(--color-muted);
+}
+
+.list {
+  position: relative;
+}
+
+.rows {
+  composes: rows from "../styles/shared.module.css";
+}
+
+.row {
+  position: relative;
+  display: grid;
+  min-height: 42px;
+  align-items: center;
+  grid-template-columns: 20px minmax(0, 1fr) auto 5rem;
+  gap: var(--space-sm);
+  padding: 0 var(--space-sm);
+  border-radius: 12px;
+  transition: background-color var(--dur-micro) ease;
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: var(--color-hover);
+  }
+}
+
+/* The whole circle is the field. */
+.stage {
+  position: relative;
+  display: grid;
+}
+
+.stage select {
+  position: absolute;
+  inset: -10px;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+}
+
+.stage:has(select:focus-visible) {
+  border-radius: 50%;
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+.open {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--space-sm);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.title {
+  composes: cut from "../styles/shared.module.css";
+  font-weight: 550;
+}
+
+.open [data-state] {
+  flex: none;
+  color: var(--color-doing);
+  font-size: var(--text-xs);
+}
+
+.open [data-state="broken"] {
+  color: var(--color-bad);
+}
+
+.open [data-state="untested"] {
+  color: var(--color-wait);
+}
+
+/* Its group says the kind already, so this only shows when it is needed. */
+.row:not(:hover, :focus-within) .kind:not([data-empty]) {
+  opacity: 0;
+}
+
+.at {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  text-align: right;
+}
+
+@media (max-width: 819px) {
+  .row {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+  }
+
+  .at,
+  .row .kind:not([data-empty]) {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .top {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+}

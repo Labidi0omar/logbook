@@ -1,0 +1,62 @@
+.tabs {
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: var(--radius-control);
+  scrollbar-width: none;
+}
+
+/* One marker that moves to the chosen tab. */
+.tabs::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--w);
+  height: var(--h);
+  border-radius: var(--radius-control);
+  background: var(--color-fill);
+  content: "";
+  opacity: 0;
+  translate: var(--x) 0;
+}
+
+.tabs[data-marked]::before {
+  opacity: 1;
+}
+
+.tabs[data-moves]::before {
+  transition:
+    translate var(--dur-panel) var(--ease-out),
+    width var(--dur-panel) var(--ease-out);
+}
+
+.tabs button {
+  position: relative;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font-weight: 550;
+  white-space: nowrap;
+  transition: color var(--dur-micro) ease;
+}
+
+.tabs button:hover,
+.tabs button:active,
+.tabs button[aria-selected="true"] {
+  color: var(--color-ink);
+}
+
+.tabs button:focus-visible {
+  border-radius: var(--radius-control);
+  outline-offset: -2px;
+}
+
+@media (max-width: 480px) {
+  .tabs button {
+    padding: 0 7px;
+  }
+}

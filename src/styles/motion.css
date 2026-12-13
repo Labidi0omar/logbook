@@ -1,0 +1,86 @@
+/* Between two screens, started by travel.ts. "screen" is the part that changes
+   and "project" is the name of a project. Everything else stays as it is. */
+html {
+  --away-x: 0px;
+  --away-y: 0px;
+  --away-scale: 1;
+}
+
+html[data-travel="right"] {
+  --away-x: 28px;
+}
+
+html[data-travel="left"] {
+  --away-x: -28px;
+}
+
+html[data-travel="down"] {
+  --away-y: 24px;
+}
+
+html[data-travel="up"] {
+  --away-y: -24px;
+}
+
+html[data-travel="in"] {
+  --away-y: 20px;
+}
+
+html[data-travel="out"] {
+  --away-scale: 0.985;
+}
+
+/* It can be clicked away at any time. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root),
+::view-transition-group(root),
+::view-transition-group(screen) {
+  animation: none;
+}
+
+::view-transition-old(screen),
+::view-transition-new(screen) {
+  height: auto;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(screen) {
+  animation: screen-leaves 110ms ease both;
+}
+
+::view-transition-new(screen) {
+  animation: screen-arrives 280ms var(--ease-out) both;
+}
+
+::view-transition-group(project) {
+  animation-duration: 340ms;
+  animation-timing-function: var(--ease-travel);
+}
+
+::view-transition-old(project),
+::view-transition-new(project) {
+  height: 100%;
+  animation-duration: 180ms;
+}
+
+@keyframes screen-arrives {
+  from {
+    opacity: 0;
+    transform: translate(var(--away-x), var(--away-y)) scale(var(--away-scale));
+  }
+}
+
+/* The other way, and less far: the eye should follow the new one. */
+@keyframes screen-leaves {
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--away-x) * -0.4), calc(var(--away-y) * -0.4));
+  }
+}

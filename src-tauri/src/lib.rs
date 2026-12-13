@@ -1,24 +1,37 @@
+mod agent;
 mod ai;
 mod backup;
+mod bridge;
 mod cards;
+mod catch_up;
 mod changes;
+mod chats;
 mod commands;
 mod config;
+mod connect;
 mod days;
 mod db;
+mod entries;
 mod error;
+mod find_projects;
 mod git;
+mod github;
 mod goals;
 mod history;
+mod home;
 mod hotkeys;
 mod inbox;
 mod inbox_watch;
+mod open_agent;
+mod plan;
 mod projects;
+mod repos;
 mod scanner;
 mod search;
 mod sessions;
 mod settings;
 mod status;
+mod story;
 mod stuck;
 mod summarizer;
 mod terminal;
@@ -34,6 +47,7 @@ use std::sync::{Mutex, PoisonError};
 use tauri::webview::PageLoadEvent;
 use tauri::{App, Manager, WindowEvent};
 
+use bridge::Bridge;
 use db::Db;
 use error::{AppError, Result};
 use settings::Settings;
@@ -53,6 +67,16 @@ impl Notice {
 
 /// Whether to go straight to the tray.
 struct StartHidden(bool);
+
+/// What follows `agent`, if an AI started this.
+pub fn agent_args(args: &[String]) -> Option<&[String]> {
+    let (first, rest) = args.split_first()?;
+    (first == config::AGENT_ARG).then_some(rest)
+}
+
+pub fn run_agent(args: &[String]) -> std::result::Result<(), impl std::fmt::Display> {
+    agent::run(args)
+}
 
 pub fn run() -> tauri::Result<()> {
     let app = tauri::Builder::default()
@@ -85,6 +109,7 @@ pub fn run() -> tauri::Result<()> {
             commands::get_tracking,
             commands::get_activity,
             commands::get_heatmap,
+            commands::get_home,
             commands::get_week,
             commands::create_project,
             commands::update_project,
@@ -101,6 +126,7 @@ pub fn run() -> tauri::Result<()> {
             commands::set_allow_ai,
             commands::edit_card,
             commands::set_card_note,
+            commands::finish_step,
             commands::retry_card,
             commands::get_inbox,
             commands::add_files,
@@ -111,11 +137,39 @@ pub fn run() -> tauri::Result<()> {
             commands::delete_item,
             commands::show_item_file,
             commands::search,
+            commands::get_git_history,
+            commands::get_repos,
+            commands::get_commit,
+            commands::open_repo_folder,
+            commands::open_repo_page,
+            commands::ask_git,
+            commands::get_story,
+            commands::continue_chat,
+            commands::summarize_chat,
+            commands::get_catch_up,
+            commands::get_reporters,
+            commands::copy_find_projects,
+            commands::open_find_projects,
+            commands::copy_catch_up,
+            commands::open_catch_up,
+            commands::delete_session,
+            commands::add_note,
+            commands::add_feature,
+            commands::set_entry_note,
+            commands::set_entry_state,
+            commands::connections,
+            commands::connect_agent,
+            commands::disconnect_agent,
             commands::hotkey_problems,
             commands::pause_hotkeys,
             commands::stuck_situation,
             commands::copy_stuck,
             commands::open_stuck,
+            commands::get_plan,
+            commands::add_plan_item,
+            commands::plan_inbox_item,
+            commands::edit_plan_item,
+            commands::delete_plan_item,
             commands::get_goals,
             commands::create_goal,
             commands::update_goal,
@@ -126,6 +180,12 @@ pub fn run() -> tauri::Result<()> {
             commands::delete_goal_item,
             commands::ai_status,
             commands::test_ai,
+            commands::sign_in,
+            commands::github_status,
+            commands::github_sign_in,
+            commands::github_open,
+            commands::github_cancel,
+            commands::github_sign_out,
             commands::unblock_ai,
             commands::set_api_key,
         ])
@@ -139,18 +199,19 @@ pub fn run() -> tauri::Result<()> {
                     false
                 }
             };
-            // Without a tray there would be no way back to a hidden window, so
-            // closing it then quits as in any other app.
-            if tray_works {
-                if let Some(window) = app.get_webview_window("main") {
-                    let hidden = window.clone();
-                    window.on_window_event(move |event| {
-                        if let WindowEvent::CloseRequested { api, .. } = event {
-                            api.prevent_close();
-                            let _ = hidden.hide();
-                        }
-                    });
-                }
+            if let Some(window) = app.get_webview_window("main") {
+                window::match_title_bar(&window);
+                let main = window.clone();
+                window.on_window_event(move |event| match event {
+                    // Without a tray there would be no way back to a hidden
+                    // window, so closing it then quits as in any other app.
+                    WindowEvent::CloseRequested { api, .. } if tray_works => {
+                        api.prevent_close();
+                        let _ = main.hide();
+                    }
+                    WindowEvent::ThemeChanged(_) => window::match_title_bar(&main),
+                    _ => {}
+                });
             }
             // After an import the window was open, whatever the app was started with.
             let hidden = std::env::args().any(|arg| arg == config::HIDDEN_ARG);
@@ -159,6 +220,8 @@ pub fn run() -> tauri::Result<()> {
             hotkeys::start(app.handle());
             inbox_watch::start(app.handle())?;
             backup::start(app.handle())?;
+            bridge::start(app.handle(), bridge_folder(app)?)?;
+            chats::start(app.handle())?;
             Ok(())
         })
         // The window starts hidden and appears once the page is there, so it
@@ -187,6 +250,13 @@ pub fn run() -> tauri::Result<()> {
         _ => {}
     });
     Ok(())
+}
+
+fn bridge_folder(app: &App) -> Result<Bridge> {
+    Ok(Bridge::new(match std::env::var_os(config::DATA_DIR_ENV) {
+        Some(folder) => std::path::absolute(folder)?.join(config::BRIDGE_DEV_FOLDER),
+        None => app.path().home_dir()?.join(config::BRIDGE_FOLDER),
+    }))
 }
 
 /// Returns whether an import was put in place, or failed to be.
@@ -237,6 +307,7 @@ fn open_database(app: &App) -> bool {
     }
     app.manage(DataDir(folder));
     app.manage(db);
+    app.manage(github::SignIn::default());
     app.manage(Notice(Mutex::new(notice)));
     has_imported
 }

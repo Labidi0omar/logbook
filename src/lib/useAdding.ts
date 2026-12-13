@@ -4,6 +4,7 @@ import { api, errorMessage } from "./api";
 export interface Notice {
   text: string;
   failed: boolean;
+  undo?: () => void;
 }
 
 interface Target {
@@ -32,7 +33,7 @@ export function useAdding(target: Target) {
       (problems) =>
         setNotice(
           problems.length === 0
-            ? { text: `Added to ${name}.`, failed: false }
+            ? { text: `Added to ${name}`, failed: false }
             : { text: problems.join(" "), failed: true },
         ),
       (failure: unknown) => setNotice({ text: errorMessage(failure), failed: true }),
@@ -49,7 +50,10 @@ export function useAdding(target: Target) {
       else setNotice({ text: "Only files can be dropped. Try copy and paste.", failed: true });
     });
     return () => {
-      listening.then((stop) => stop(), () => undefined);
+      listening.then(
+        (stop) => stop(),
+        () => undefined,
+      );
     };
   }, [run]);
 
@@ -76,7 +80,10 @@ export function useAdding(target: Target) {
 
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), notice.failed ? 12_000 : 4_000);
+    const timer = setTimeout(
+      () => setNotice(null),
+      notice.failed ? 12_000 : notice.undo ? 7_000 : 4_000,
+    );
     return () => clearTimeout(timer);
   }, [notice]);
 

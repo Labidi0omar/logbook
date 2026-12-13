@@ -7,8 +7,8 @@ import styles from "./Heatmap.module.css";
 /** Each shade starts at this many seconds of work. */
 const SHADES = [
   { from: 0, label: "Under 1 h" },
-  { from: 3600, label: "1–2 h" },
-  { from: 2 * 3600, label: "2–4 h" },
+  { from: 3600, label: "1 to 2 h" },
+  { from: 2 * 3600, label: "2 to 4 h" },
   { from: 4 * 3600, label: "4 h or more" },
 ];
 
@@ -114,7 +114,7 @@ function Breakdown({ day, projects, onLeft }: BreakdownProps) {
         "No work"
       ) : (
         <>
-          <strong>{duration(day.seconds)}</strong> · {count(day.commits, "commit")}
+          <strong>{duration(day.seconds)}</strong>, {count(day.commits, "commit")}
           <ul>
             {named(day, projects).map(({ project, seconds }) => (
               <li key={project.id}>

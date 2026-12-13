@@ -3,6 +3,7 @@ import type { Project } from "../bindings/Project";
 import type { ProjectShare } from "../bindings/ProjectShare";
 import type { Tracking } from "../bindings/Tracking";
 import { Figure, Figures } from "../components/Figures";
+import { Heatmap } from "../components/Heatmap";
 import { api } from "../lib/api";
 import { count, duration, fullWeekdayName, weekdayName, weekFrom } from "../lib/format";
 import { useHistory } from "../lib/useHistory";
@@ -10,6 +11,7 @@ import styles from "./WeekPage.module.css";
 
 export function WeekPage({ tracking }: { tracking: Tracking | null }) {
   const { data: week, error } = useHistory(api.getWeek, tracking);
+  const { data: half } = useHistory(api.getHeatmap, tracking);
   if (!tracking || !week) {
     return (
       <>
@@ -30,41 +32,61 @@ export function WeekPage({ tracking }: { tracking: Tracking | null }) {
   return (
     <div className={styles.page}>
       <h1>This week</h1>
-      <Figures>
-        <Figure label="Work time" value={duration(total.seconds)}>
-          <Change now={total.seconds} before={before.seconds} format={duration} />
-        </Figure>
-        <Figure label="Commits" value={total.commits.toLocaleString()}>
-          <Change now={total.commits} before={before.commits} format={(n) => n.toLocaleString()} />
-        </Figure>
-        <Figure label="Stuck" value={count(total.stuck, "time")}>
-          <Change now={total.stuck} before={before.stuck} format={(n) => n.toLocaleString()} />
-        </Figure>
-      </Figures>
-      {today && (
-        <p className={styles.dim}>
-          The arrows compare with last week, Monday to {fullWeekdayName(today.date)}.
-        </p>
-      )}
+      <div className={styles.sheet}>
+        <section>
+          <Figures>
+            <Figure label="Work time" value={duration(total.seconds)}>
+              <Change now={total.seconds} before={before.seconds} format={duration} />
+            </Figure>
+            <Figure label="Commits" value={total.commits.toLocaleString()}>
+              <Change
+                now={total.commits}
+                before={before.commits}
+                format={(n) => n.toLocaleString()}
+              />
+            </Figure>
+            <Figure label="Stuck" value={count(total.stuck, "time")}>
+              <Change now={total.stuck} before={before.stuck} format={(n) => n.toLocaleString()} />
+            </Figure>
+          </Figures>
+          {today && (
+            <p className={styles.note}>
+              The arrows compare with last week, Monday to {fullWeekdayName(today.date)}.
+            </p>
+          )}
+        </section>
 
-      <section>
-        <h2>Time per project</h2>
-        {projects.length === 0 ? (
-          <p className={styles.dim}>No work yet this week. Your next commit shows up here.</p>
-        ) : (
-          <TimePerProject shares={projects} projects={tracking.projects} />
-        )}
-        {shared && (
-          <p className={styles.note}>
-            Time spent on two projects at once counts for both, but once in the total.
-          </p>
-        )}
-      </section>
+        <section>
+          <h2>Time per project</h2>
+          {projects.length === 0 ? (
+            <p className={styles.dim}>No work yet this week. Your next commit shows up here.</p>
+          ) : (
+            <TimePerProject shares={projects} projects={tracking.projects} />
+          )}
+          {shared && (
+            <p className={styles.note}>
+              Time spent on two projects at once counts for both, but once in the total
+            </p>
+          )}
+        </section>
 
-      <section>
-        <h2>Commits per day</h2>
-        <CommitsPerDay days={days} />
-      </section>
+        <section>
+          <h2>Commits per day</h2>
+          <CommitsPerDay days={days} />
+        </section>
+
+        {half && (
+          <section>
+            <h2>
+              Last 26 weeks
+              {tracking.streak > 1 && (
+                <span className={styles.streak}>{count(tracking.streak, "day")} in a row</span>
+              )}
+            </h2>
+            <Heatmap days={half} projects={tracking.projects} />
+          </section>
+        )}
+      </div>
     </div>
   );
 }
@@ -97,10 +119,14 @@ function TimePerProject({ shares, projects }: { shares: ProjectShare[]; projects
         return (
           project && (
             <li key={project_id}>
-              <span className={styles.dot} style={{ background: project.color }} />
-              <span className={styles.name}>{project.name}</span>
+              <span className={styles.name} title={project.name}>
+                {project.name}
+              </span>
               <span className={styles.track}>
-                <span className={styles.bar} style={{ flexGrow: seconds / most }} />
+                <span
+                  className={styles.bar}
+                  style={{ background: project.color, flexGrow: seconds / most }}
+                />
                 <span className={styles.value}>{duration(seconds)}</span>
                 <span style={{ flexGrow: 1 - seconds / most }} />
               </span>

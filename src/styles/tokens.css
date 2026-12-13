@@ -1,0 +1,114 @@
+/* Everything is ink on one quiet surface. A color always means something: it
+   belongs to a project, or it says how something stands or what kind it is. */
+:root {
+  color-scheme: light dark;
+
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 44px;
+  --space-2xl: 64px;
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.4375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.375rem;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-travel: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-micro: 150ms;
+  --dur-panel: 220ms;
+
+  --z-raised: 10;
+  --z-toast: 500;
+
+  --color-paper: #1d1e1d;
+  --color-paper-2: #242524;
+  --color-paper-3: #181918;
+  --color-up: #2c2e2c;
+  --color-ink: #f1f1ee;
+  --color-ink-2: #d3d4cf;
+  --color-muted: #a5a7a2;
+  --color-rule: #313331;
+  --color-stone: #444743;
+  --color-field: #565a55;
+  --color-button: #f1f1ee;
+  --color-button-ink: #1b1c1b;
+  --color-scrim: rgb(8 9 8 / 0.62);
+  --shadow: 0 0 0 1px var(--color-rule), 0 18px 44px -14px rgb(0 0 0 / 0.55);
+
+  /* The same on any surface. */
+  --color-fill: color-mix(in oklab, var(--color-ink) 8%, transparent);
+  --color-fill-2: color-mix(in oklab, var(--color-ink) 13%, transparent);
+  --color-hover: color-mix(in oklab, var(--color-ink) 6%, transparent);
+
+  /* How something stands. */
+  --color-ok: #85d3a2;
+  --color-bad: #ff9486;
+  --color-wait: #f0c56c;
+  --color-doing: #93beff;
+
+  /* What kind of thing it is, in the plan. None of them looks like a state. */
+  --color-main: #c3a9ff;
+  --color-cool: #ff9fd0;
+  --color-part: #6fd6d2;
+  --color-fix: #ffa870;
+
+  --heat-1: #3a3d39;
+  --heat-2: #62665f;
+  --heat-3: #979b94;
+  --heat-4: #e6e7e2;
+
+  --font-body: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-code: "Atkinson Hyperlegible Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* An image can't read a color from here, so this is --color-button-ink by hand. */
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%231b1c1b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 6.5 2.3 2.3L9.500 3.700'/%3E%3C/svg%3E");
+  --radius-card: 16px;
+  --radius-control: 11px;
+  --radius-chip: 8px;
+  --control: 38px;
+}
+
+/* The theme setting changes the window's own theme (see save_settings in Rust),
+   and this follows it. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-paper: #fbfbfa;
+    --color-paper-2: #f3f4f1;
+    --color-paper-3: #ffffff;
+    --color-up: #ffffff;
+    --color-ink: #1f211f;
+    --color-ink-2: #3d403d;
+    --color-muted: #656862;
+    --color-rule: #e4e6e1;
+    --color-stone: #cfd2cb;
+    --color-field: #a9ada5;
+    --color-button: #222422;
+    --color-button-ink: #fbfbfa;
+    --color-scrim: rgb(50 53 50 / 0.32);
+    --shadow: 0 0 0 1px var(--color-rule), 0 18px 44px -16px rgb(30 34 30 / 0.28);
+
+    --color-ok: #2a7a4b;
+    --color-bad: #b53a2c;
+    --color-wait: #855b00;
+    --color-doing: #2a5fb0;
+
+    --color-main: #6a45c2;
+    --color-cool: #b02a74;
+    --color-part: #0b6f70;
+    --color-fix: #a84a0c;
+
+    --heat-1: #d9dcd5;
+    --heat-2: #aeb2aa;
+    --heat-3: #767a73;
+    --heat-4: #2b2e2b;
+
+    --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 6.5 2.3 2.3L9.500 3.700'/%3E%3C/svg%3E");
+  }
+}

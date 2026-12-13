@@ -279,7 +279,7 @@ pub fn update(connection: &Connection, id: i64, name: &str, color: &str) -> Resu
     Ok(())
 }
 
-fn valid_name(name: &str) -> Result<&str> {
+pub fn valid_name(name: &str) -> Result<&str> {
     let name = name.trim();
     if name.is_empty() {
         return Err(AppError::InvalidInput("Give the project a name.".into()));
@@ -325,7 +325,7 @@ pub fn link(connection: &mut Connection, project_id: i64, paths: &[PathBuf]) -> 
     Ok(())
 }
 
-fn owner(connection: &Connection, path: &Path) -> Result<Option<String>> {
+pub fn owner(connection: &Connection, path: &Path) -> Result<Option<String>> {
     Ok(connection
         .query_row(
             "SELECT name FROM projects JOIN repos ON repos.project_id = projects.id
@@ -433,7 +433,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         Db::open(&dir.path().join("logbook.db"))
             .with(|c| {
-                for n in 0..9 {
+                for n in 0..11 {
                     create(c, &format!("Project {n}"), 0)?;
                 }
                 let colors: usize =

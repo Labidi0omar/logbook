@@ -1,74 +1,52 @@
 .dialog {
-  width: 420px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-  color: var(--text);
-}
-
-.dialog::backdrop {
-  background: rgb(0 0 0 / 0.4);
+  composes: dialog arriving from "../styles/shared.module.css";
 }
 
 .dialog p {
-  margin-top: 8px;
+  margin-top: var(--space-xs);
 }
 
 .dialog .dim {
-  color: var(--text-dim);
+  color: var(--color-muted);
 }
 
 .dialog .error {
-  color: var(--warn);
+  color: var(--color-bad);
 }
 
 .choices {
-  margin-top: 12px;
+  margin-top: var(--space-sm);
 }
 
 .choices label {
   display: flex;
+  min-height: var(--control);
   align-items: center;
-  gap: 10px;
-  padding: 6px 0;
-}
-
-.choices input {
-  margin: 0;
-  accent-color: var(--accent);
+  gap: var(--space-sm);
 }
 
 .dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+  composes: swatch from "../styles/shared.module.css";
 }
 
 .name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  composes: cut from "../styles/shared.module.css";
 }
 
 .reason {
   display: block;
-  margin-top: 14px;
+  margin-top: var(--space-md);
+  font-weight: 560;
 }
 
 .reason input {
   display: block;
   width: 100%;
-  margin-top: 4px;
-  padding: 6px 9px;
-  border: 1px solid var(--line-field);
-  border-radius: var(--radius);
-  background: var(--bg-field);
+  margin-top: var(--space-2xs);
+  font-weight: 450;
 }
 
 .actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 16px;
+  composes: actions from "../styles/shared.module.css";
+  margin-top: var(--space-lg);
 }

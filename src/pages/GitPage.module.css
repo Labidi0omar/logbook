@@ -1,0 +1,312 @@
+.page {
+  composes: page from "../styles/shared.module.css";
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+}
+
+.top select {
+  max-width: 260px;
+  margin-left: auto;
+}
+
+.page > [role="tabpanel"] {
+  margin-top: var(--space-lg);
+}
+
+.page > [role="tablist"] {
+  margin-top: var(--space-sm);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.day {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: var(--space-lg);
+}
+
+.day + .day {
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--color-rule);
+}
+
+.day h2 {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+
+.day > div {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.card {
+  composes: panel from "../styles/shared.module.css";
+  overflow: clip;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md);
+}
+
+.card > button {
+  margin: var(--space-2xs);
+}
+
+.card h3 {
+  padding: var(--space-md) var(--space-md) var(--space-xs);
+  border-top: 1px solid var(--color-rule);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+/* Work that exists only here is the one thing to act on. */
+.card[data-alone] h2 {
+  color: var(--color-bad);
+}
+
+.rows {
+  composes: list from "../styles/shared.module.css";
+}
+
+.rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2xs) var(--space-md);
+  padding: var(--space-sm) 0;
+}
+
+.rows li + li {
+  border-top: 1px solid var(--color-rule);
+}
+
+.card .rows li {
+  padding-inline: var(--space-md);
+}
+
+/* How it stands is always on the right, what can be done about it below that. */
+.rows .repo {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--space-md);
+  padding-block: 14px;
+}
+
+.repo > .about {
+  overflow-wrap: anywhere;
+}
+
+/* A repo that can't be read has no facts, only the reason. */
+.repo > .about:nth-child(2) {
+  grid-column: 1 / -1;
+}
+
+.repo > .buttons {
+  margin-right: -14px;
+}
+
+.summary {
+  display: flex;
+  gap: var(--space-sm);
+  color: var(--color-muted);
+}
+
+.branch {
+  display: flex;
+  min-width: 0;
+  white-space: pre;
+}
+
+.branch > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.branch > :last-child {
+  flex: none;
+}
+
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: var(--space-md);
+}
+
+.about {
+  flex: 1;
+  min-width: 0;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs) var(--space-xs);
+  min-width: 0;
+}
+
+.name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  min-width: 0;
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+/* The project goes under the repo when there is no room next to it. */
+.name > :last-child {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-xs);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--space-xs);
+}
+
+.buttons:empty {
+  display: none;
+}
+
+.files {
+  composes: list from "../styles/shared.module.css";
+  padding: var(--space-xs) 0;
+  border-top: 1px solid var(--color-rule);
+  background: var(--color-hover);
+}
+
+.files li {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-sm);
+  padding: var(--space-2xs) var(--space-md);
+}
+
+.page code {
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* A state is a word in its own color. */
+.state {
+  color: var(--color-ink-2);
+}
+
+.state[data-kind="ok"] {
+  color: var(--color-ok);
+}
+
+.state[data-kind="info"] {
+  color: var(--color-doing);
+}
+
+.state[data-kind="warn"] {
+  color: var(--color-wait);
+}
+
+.state[data-kind="bad"] {
+  color: var(--color-bad);
+}
+
+.find {
+  width: 100%;
+}
+
+.project {
+  display: flex;
+  min-height: 32px;
+  align-items: baseline;
+  gap: var(--space-xs);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 560;
+  text-align: left;
+}
+
+.project:hover,
+.project:active {
+  color: var(--color-ink);
+}
+
+.dot {
+  composes: swatch from "../styles/shared.module.css";
+}
+
+.dim {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 450;
+}
+
+.when {
+  composes: dim;
+  flex: none;
+  white-space: nowrap;
+}
+
+.good {
+  color: var(--color-ok);
+}
+
+.error {
+  color: var(--color-bad);
+}
+
+@media (max-width: 819px) {
+  .top h1 {
+    display: none;
+  }
+
+  .top select {
+    margin-left: 0;
+  }
+
+  .day {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-sm);
+  }
+
+  .rows .repo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .states,
+  .repo > .buttons {
+    justify-content: flex-start;
+    margin-right: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .card .rows li:not(.repo),
+  .cardHead {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-xs);
+  }
+}

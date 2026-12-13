@@ -7,13 +7,15 @@ use std::time::{Duration, SystemTime};
 use chrono::Local;
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
+use tauri::AppHandle;
 use ts_rs::TS;
 
-use crate::ai::{cli, prompt, ProviderId};
+use crate::ai::{prompt, ProviderId};
 use crate::cards::{self, clip, Card};
 use crate::changes::{self, Changes};
 use crate::db::Db;
 use crate::error::{AppError, Result};
+use crate::open_agent::{self, ClaudeIn};
 use crate::settings::Settings;
 use crate::{config, terminal};
 
@@ -113,25 +115,33 @@ impl Known {
     }
 }
 
+/// The installed agents that can be opened: in the order from Settings, then
+/// whichever else is there.
+pub fn agents(settings: &Settings) -> Vec<ProviderId> {
+    let mut agents = Vec::new();
+    for &id in settings.ai_choice.order().iter().chain(&ProviderId::ALL) {
+        if !agents.contains(&id) && open_agent::available(settings, id) {
+            agents.push(id);
+        }
+    }
+    agents
+}
+
 pub fn situation(db: &Db, project_id: i64, repo_id: Option<i64>) -> Result<Situation> {
     let known = db.with(|connection| known(connection, project_id, repo_id))?;
     let (context, problem) = read(&known);
     let mut agents = Vec::new();
     let mut no_agents = None;
-    if !terminal::SUPPORTED {
-        no_agents = Some("Opening an agent only works on Windows so far.");
-    } else if known.repo.is_none() {
+    if known.repo.is_none() {
         no_agents = Some("Link a repo to this project to open it in an agent.");
     } else {
-        // The order from Settings, then whichever else is installed.
-        let order = known.settings.ai_choice.order();
-        for &id in order.iter().chain(&ProviderId::ALL) {
-            if !agents.contains(&id) && cli::installed(id).is_some() {
-                agents.push(id);
-            }
-        }
+        agents = self::agents(&known.settings);
         if agents.is_empty() {
-            no_agents = Some("Install Claude Code or Codex to open it there directly.");
+            no_agents = Some(if terminal::SUPPORTED {
+                "Install Claude Code or Codex to open it there directly."
+            } else {
+                "Install the Claude app to open it there directly."
+            });
         }
     }
     Ok(Situation {
@@ -168,48 +178,32 @@ pub fn copy(db: &Db, project_id: i64, repo_id: Option<i64>, question: &str) -> R
     Ok(prompt)
 }
 
-/// Opens the agent in a new terminal window. It is the same as the user
-/// starting it there, so it asks them before it changes anything.
+/// Opens the agent. It is the same as the user starting it, so it asks them
+/// before it changes anything.
 pub fn open(
+    app: &AppHandle,
     db: &Db,
     data_dir: &Path,
     project_id: i64,
     repo_id: Option<i64>,
     question: &str,
     agent: ProviderId,
-) -> Result<()> {
+) -> Result<ClaudeIn> {
     let known = db.with(|connection| known(connection, project_id, repo_id))?;
     let prompt = write(&known, question)?;
     let Some((_, repo)) = &known.repo else {
         return Err(AppError::InvalidInput("Link a repo first.".into()));
     };
-    if !repo.is_dir() {
-        return Err(AppError::InvalidInput(format!(
-            "The repo isn't at {} anymore.",
-            repo.display()
-        )));
-    }
-    let program = cli::installed(agent)
-        .ok_or_else(|| AppError::InvalidInput(format!("{} isn't installed.", agent.name())))?;
     let file = save(&data_dir.join(config::STUCK_FOLDER), &prompt)?;
-    terminal::open(repo, &program, &args(agent, &file))?;
-    db.with(|connection| record(connection, project_id, Local::now().timestamp()))
-}
-
-/// The prompt is in a file because it can be long and hold any character, and a
-/// command line can't.
-fn args(agent: ProviderId, file: &Path) -> Vec<String> {
-    let mut args = vec![format!(
+    // The prompt is in a file because it can be long and hold any character, and
+    // neither a command line nor a link can.
+    let request = format!(
         "I'm stuck on a problem in this repo. Read this file first and do what it says: {}",
         file.display()
-    )];
-    if agent == ProviderId::Claude {
-        // Lets it read the file without asking. This option takes everything
-        // after it, so it has to come last.
-        let folder = file.parent().unwrap_or(file).display().to_string();
-        args.extend(["--add-dir".to_owned(), folder]);
-    }
-    args
+    );
+    let opened = open_agent::start(app, &known.settings, agent, repo, &request, file.parent())?;
+    db.with(|connection| record(connection, project_id, Local::now().timestamp()))?;
+    Ok(opened)
 }
 
 fn save(folder: &Path, prompt: &str) -> Result<PathBuf> {
@@ -347,11 +341,10 @@ mod tests {
 
     #[test]
     fn being_stuck_counts_once() {
-        with_project(|db, dir| {
+        with_project(|db, _| {
             assert!(copy(db, 1, None, "  ").is_err());
             let long = "x".repeat(config::STUCK_LENGTH + 1);
             assert!(copy(db, 1, None, &long).is_err());
-            assert!(open(db, dir, 1, Some(1), "help", ProviderId::Claude).is_err());
             assert_eq!(events(db), 0, "nothing was handed over");
             copy(db, 1, None, "help").unwrap();
             copy(db, 1, None, "help").unwrap();
@@ -363,15 +356,11 @@ mod tests {
     }
 
     #[test]
-    fn the_agent_is_pointed_to_a_file() {
+    fn prompts_are_kept_for_a_week() {
         let dir = tempfile::tempdir().unwrap();
         let folder = dir.path().join("my stuck");
         let file = save(&folder, "the prompt").unwrap();
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "the prompt");
-        let claude = args(ProviderId::Claude, &file);
-        assert!(claude[0].ends_with(file.to_str().unwrap()));
-        assert_eq!(claude[1..], ["--add-dir", folder.to_str().unwrap()]);
-        assert_eq!(args(ProviderId::Codex, &file).len(), 1);
 
         let week_ago = SystemTime::now() - Duration::from_secs(config::STUCK_KEEP_SECONDS + 60);
         let old = std::fs::File::options().write(true).open(&file).unwrap();

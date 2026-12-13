@@ -1,68 +1,58 @@
 .dialog {
-  width: min(640px, 92vw);
-  max-height: 92vh;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-  color: var(--text);
-}
-
-.dialog::backdrop {
-  background: rgb(0 0 0 / 0.4);
+  composes: dialog from "../styles/shared.module.css";
+  width: min(42rem, 92vw);
 }
 
 .about {
   display: flex;
-  gap: 12px;
-  margin-top: 12px;
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
 }
 
 .about label {
   min-width: 0;
+  font-weight: 560;
 }
 
 .about select,
 .question textarea {
   display: block;
-  margin-top: 4px;
-  padding: 6px 9px;
-  border: 1px solid var(--line-field);
-  border-radius: var(--radius);
-  background: var(--bg-field);
+  margin-top: var(--space-2xs);
+  font-weight: 450;
 }
 
 .about select {
+  display: flex;
   max-width: 100%;
 }
 
 .question {
   display: block;
-  margin-top: 14px;
+  margin-top: var(--space-md);
+  font-weight: 560;
 }
 
 .question textarea {
   width: 100%;
+  padding: var(--space-sm);
   resize: vertical;
-  font-family: var(--mono);
-  font-size: 13px;
 }
 
 .added {
-  margin-top: 14px;
-  color: var(--text-dim);
+  margin-top: var(--space-md);
+  font-weight: 560;
 }
 
 .context {
   overflow: auto;
   max-height: 150px;
-  margin: 4px 0 0;
-  padding: 9px 11px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  color: var(--text-dim);
-  font-family: var(--mono);
-  font-size: 12px;
+  font-family: var(--font-code);
+  font-size: var(--text-xs);
+  margin: var(--space-2xs) 0 0;
+  padding: var(--space-sm);
+  border-radius: var(--radius-control);
+  background: var(--color-fill);
+  color: var(--color-ink-2);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   user-select: text;
@@ -70,18 +60,22 @@
 
 .dim,
 .error {
-  margin-top: 10px;
-  color: var(--text-dim);
+  margin-top: var(--space-sm);
+  color: var(--color-muted);
 }
 
 .error {
-  color: var(--warn);
+  color: var(--color-bad);
   overflow-wrap: anywhere;
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
+  composes: actions from "../styles/shared.module.css";
+  margin-top: var(--space-lg);
+}
+
+@media (max-width: 560px) {
+  .about {
+    flex-wrap: wrap;
+  }
 }

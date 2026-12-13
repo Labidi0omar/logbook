@@ -1,0 +1,44 @@
+.form {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.form textarea {
+  width: 100%;
+  padding: var(--space-sm);
+  resize: vertical;
+}
+
+.files {
+  composes: list from "../styles/shared.module.css";
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.files li {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: var(--space-2xs);
+  max-width: 160px;
+}
+
+.files img {
+  max-width: 160px;
+  height: 90px;
+  border-radius: var(--radius-control);
+  object-fit: contain;
+}
+
+.files span {
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  composes: actions from "../styles/shared.module.css";
+}
+
+.error {
+  composes: error from "../styles/shared.module.css";
+}

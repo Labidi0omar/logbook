@@ -7,6 +7,10 @@ export type ProviderStatus = { id: ProviderId,
  */
 found: boolean, version: string | null, 
 /**
+ * Only known for Claude Code.
+ */
+signed_in: boolean | null, 
+/**
  * Why Logbook turned it off.
  */
 blocked: string | null, };

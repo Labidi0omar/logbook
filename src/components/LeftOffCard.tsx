@@ -10,6 +10,7 @@ const WRITERS: Record<string, string> = {
   claude: "Written by Claude Code",
   codex: "Written by Codex",
   api: "Written by your custom AI",
+  other: "Written by your AI",
 };
 
 const LINES: { key: keyof CardText; label: string }[] = [
@@ -46,8 +47,10 @@ export function LeftOffCard({ card, allowAi, latest = false }: Props) {
   return (
     <article className={latest ? styles.latest : styles.card}>
       <header className={styles.when}>
-        {date(card.session_start)}, {time(card.session_start)}–{time(card.session_end)}
-        <span> · {origin(card)}</span>
+        <span className={styles.at}>
+          {date(card.session_start)}, {time(card.session_start)} to {time(card.session_end)}
+        </span>
+        <span>{origin(card)}</span>
       </header>
 
       {editing === "text" ? (
@@ -69,7 +72,7 @@ export function LeftOffCard({ card, allowAi, latest = false }: Props) {
                 ),
             )}
             {card.note !== "" && editing !== "note" && (
-              <div>
+              <div className={styles.yours}>
                 <dt>Your note</dt>
                 <dd>{card.note}</dd>
               </div>

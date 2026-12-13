@@ -19,7 +19,7 @@ pub struct Card {
     pub text: CardText,
     /// The user's own line.
     pub note: String,
-    /// `commits` (no AI), `claude`, `codex` or `api`.
+    /// `commits` (no AI), `claude`, `codex`, `api` or `other`.
     pub source: String,
     pub edited: bool,
     /// Still being written.
@@ -118,6 +118,72 @@ pub fn create(connection: &Connection, project_id: i64, start: i64, end: i64) ->
     Ok(())
 }
 
+/// Writes or updates the card that tells what an entry in the history says.
+pub fn from_entry(connection: &Connection, entry_id: i64) -> Result<()> {
+    let (project, start, end, source, text) = connection.query_row(
+        "SELECT project_id, started_at, ended_at, source, feature, did, broken, next
+         FROM work_entries WHERE id = ?1",
+        [entry_id],
+        |row| {
+            let (feature, did): (String, String) = (row.get(4)?, row.get(5)?);
+            let text = CardText {
+                doing: format!("{feature}: {did}"),
+                broken: row.get(6)?,
+                next: row.get(7)?,
+            };
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, i64>(2)?,
+                row.get::<_, String>(3)?,
+                text.cleaned(),
+            ))
+        },
+    )?;
+    connection.execute(
+        "INSERT INTO cards (project_id, session_start, session_end, doing, broken, next, source,
+                            queued, entry_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8)
+         ON CONFLICT (entry_id) DO UPDATE SET
+             session_end = excluded.session_end, doing = excluded.doing,
+             broken = excluded.broken, next = excluded.next,
+             step_done = step_done AND next = excluded.next
+         WHERE NOT edited",
+        (
+            project,
+            start,
+            end,
+            text.doing,
+            text.broken,
+            text.next,
+            source,
+            entry_id,
+        ),
+    )?;
+    Ok(())
+}
+
+/// What an AI already reported about a card's session, and which one, so that
+/// none has to be asked again.
+pub fn reported(
+    connection: &Connection,
+    project_id: i64,
+    card: &Card,
+) -> Result<Option<(CardText, String)>> {
+    let found = connection
+        .query_row(
+            &format!(
+                "SELECT {COLUMNS} FROM cards
+                 WHERE project_id = ?1 AND entry_id IS NOT NULL AND session_end BETWEEN ?2 AND ?3
+                 ORDER BY session_end DESC, id DESC LIMIT 1"
+            ),
+            (project_id, card.session_start, card.session_end),
+            from_row,
+        )
+        .optional()?;
+    Ok(found.map(|card| (card.text, card.source)))
+}
+
 /// Queues a card for every project whose latest session, worked out from
 /// commits, is over. Returns whether there was one.
 pub fn create_for_finished(connection: &Connection, now: i64) -> Result<bool> {
@@ -132,12 +198,21 @@ pub fn create_for_finished(connection: &Connection, now: i64) -> Result<bool> {
         "INSERT INTO cards (project_id, session_start, session_end)
          SELECT project_id, start_ts, end_ts FROM sessions AS latest
          WHERE NOT timed AND commits > 0 AND end_ts + ?2 <= ?1
+           -- Time with Claude Code and no commit has nothing to write a card from.
            AND NOT EXISTS (SELECT 1 FROM sessions WHERE project_id = latest.project_id
-                           AND start_ts > latest.start_ts)
+                           AND start_ts > latest.start_ts AND (timed OR commits > 0))
            AND NOT EXISTS (SELECT 1 FROM cards WHERE project_id = latest.project_id
-                           AND (session_end >= latest.end_ts
+                           -- Claude Code can go on after the last commit.
+                           AND (session_end >= min(latest.end_ts, coalesce(
+                                    (SELECT max(ts) FROM commits
+                                     JOIN repos ON repos.id = repo_id
+                                     WHERE project_id = latest.project_id AND NOT is_ignored),
+                                    latest.end_ts))
                                 OR (session_end = latest.start_ts
-                                    AND latest.end_ts - latest.start_ts < ?3)))",
+                                    AND latest.end_ts - latest.start_ts < ?3)
+                                -- An AI often reports just before the last commit.
+                                OR (entry_id IS NOT NULL AND session_end >= latest.start_ts
+                                    AND latest.end_ts - session_end < ?3)))",
         (now, gap, lead_in),
     )?;
     Ok(created > 0)
@@ -180,6 +255,7 @@ pub fn edit(connection: &Connection, id: i64, text: CardText) -> Result<()> {
     }
     connection.execute(
         "UPDATE cards SET doing = ?2, broken = ?3, next = ?4, edited = 1, queued = 0,
+                          step_done = step_done AND next = ?4,
                           problem = NULL
          WHERE id = ?1",
         (id, text.doing, text.broken, text.next),
@@ -189,7 +265,16 @@ pub fn edit(connection: &Connection, id: i64, text: CardText) -> Result<()> {
 
 pub fn set_note(connection: &Connection, id: i64, note: &str) -> Result<()> {
     let note = clip(note.trim(), config::CARD_LINE_LENGTH);
-    connection.execute("UPDATE cards SET note = ?2 WHERE id = ?1", (id, note))?;
+    connection.execute(
+        "UPDATE cards SET note = ?2, step_done = step_done AND note = ?2 WHERE id = ?1",
+        (id, note),
+    )?;
+    Ok(())
+}
+
+/// What this card says comes next is done, or not after all.
+pub fn finish_step(connection: &Connection, id: i64, done: bool) -> Result<()> {
+    connection.execute("UPDATE cards SET step_done = ?2 WHERE id = ?1", (id, done))?;
     Ok(())
 }
 
@@ -267,6 +352,31 @@ mod tests {
             )
             .unwrap();
             assert!(create_for_finished(c, 1000 * MINUTE).unwrap());
+        });
+    }
+
+    #[test]
+    fn a_session_the_ai_reported_gets_no_second_card() {
+        with_project(|c| {
+            session(c, 0, 60, false);
+            c.execute_batch(
+                "INSERT INTO work_entries
+                     (id, project_id, source, feature, did, started_at, ended_at)
+                 VALUES (1, 1, 'claude', 'Login', 'Fixed it', 0, 3000);",
+            )
+            .unwrap();
+            from_entry(c, 1).unwrap();
+            assert!(!create_for_finished(c, 1000 * MINUTE).unwrap());
+            // Going on for longer without a report does.
+            c.execute("UPDATE sessions SET end_ts = ?1", [120 * MINUTE])
+                .unwrap();
+            assert!(create_for_finished(c, 1000 * MINUTE).unwrap());
+            let (_, card) = next_queued(c).unwrap().unwrap();
+            let (text, source) = reported(c, 1, &card).unwrap().unwrap();
+            assert_eq!(
+                (text.doing.as_str(), source.as_str()),
+                ("Login: Fixed it", "claude")
+            );
         });
     }
 

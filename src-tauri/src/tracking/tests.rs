@@ -276,6 +276,35 @@ fn twenty_minutes_by_hand_keep_the_streak_without_a_commit() {
 }
 
 #[test]
+fn time_with_claude_counts_until_it_is_turned_off() {
+    let f = Fixture::new();
+    f.repo(1);
+    f.db.with(|c| {
+        c.execute(
+            "INSERT INTO chats (project_id, session, day, asked, files, started_at, ended_at, active)
+             VALUES (1, 's', '2026-01-05', '[]', '[]', ?1, ?1, ?2)",
+            (T0, format!("[[{}, {T0}], [{}, {}]]", T0 - 1500, T0 + HOUR, T0 + HOUR + 600)),
+        )?;
+        rebuild(c, Rome, T0)
+    })
+    .unwrap();
+    let totals = "SELECT seconds || ' ' || timed_seconds || ' ' || commits FROM daily_totals";
+    assert_eq!(f.rows(totals), ["2100 2100 0"]);
+    let streak_now = || f.db.with(|c| streak(c, "2026-01-05".parse().unwrap()));
+    assert_eq!(streak_now().unwrap(), 1);
+
+    f.db.with(|c| {
+        let mut settings = Settings::load(c)?;
+        settings.count_chats = false;
+        settings.save(c)?;
+        rebuild(c, Rome, T0)
+    })
+    .unwrap();
+    assert!(f.rows(totals).is_empty());
+    assert_eq!(streak_now().unwrap(), 0);
+}
+
+#[test]
 fn a_missing_folder_is_reported_and_keeps_the_history() {
     let f = Fixture::new();
     f.repo(1).commit("main", &[], ME, T0, "first");

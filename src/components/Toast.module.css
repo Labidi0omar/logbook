@@ -1,0 +1,57 @@
+.place {
+  position: fixed;
+  z-index: var(--z-toast);
+  right: var(--space-md);
+  bottom: var(--space-lg);
+  left: var(--space-md);
+  display: grid;
+  pointer-events: none;
+  place-items: center;
+}
+
+.toast {
+  display: flex;
+  max-width: 34rem;
+  align-items: center;
+  gap: var(--space-md);
+  padding: 10px 18px;
+  border-radius: 13px;
+  background: var(--color-button);
+  color: var(--color-button-ink);
+  font-weight: 560;
+  opacity: 0;
+  overflow-wrap: anywhere;
+  transition:
+    opacity 180ms ease,
+    translate 300ms var(--ease-out);
+  translate: 0 14px;
+}
+
+.toast[data-open] {
+  opacity: 1;
+  pointer-events: auto;
+  translate: 0 0;
+}
+
+.toast[data-failed] {
+  background: color-mix(in oklab, var(--color-bad) 18%, var(--color-paper));
+  box-shadow: var(--shadow);
+  color: var(--color-ink);
+}
+
+.toast button {
+  min-height: 28px;
+  margin: 0 -8px 0 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: none;
+  font-weight: 620;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentcolor 40%, transparent);
+  text-underline-offset: 3px;
+}
+
+.toast button:hover {
+  text-decoration-color: currentcolor;
+}

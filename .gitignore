@@ -4,5 +4,6 @@ src-tauri/target/
 src-tauri/gen/
 src-tauri/first-goals.txt
 .dev-data/
+.hallmark/
 *.log
 .DS_Store

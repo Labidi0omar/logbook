@@ -28,17 +28,20 @@ use crate::{backup, config};
 
 /// Everything that can't be worked out again. A table comes after the ones it
 /// refers to.
-const TABLES: [&str; 13] = [
+const TABLES: [&str; 16] = [
     "settings",
     "goals",
     "goal_items",
     "projects",
     "repos",
     "commits",
+    "work_entries",
+    "chats",
     "timers",
     "cards",
     "ai_calls",
     "ai_blocks",
+    "plan_items",
     "inbox_items",
     "watched_files",
     "stuck_events",
@@ -505,13 +508,21 @@ mod tests {
                          INSERT INTO repos (id, project_id, path) VALUES (2, 7, 'C:\\x\\y');
                          INSERT INTO commits VALUES ('abc', 2, 900, 'a@b', 'Fix' || char(10) || 'it',
                                                      1, 2, 3, 0);
+                         INSERT INTO work_entries VALUES
+                             (9, 7, 'claude', 's', 'Login', 'works', 'x', '', '', 'n', 1, 2);
+                         INSERT INTO chats VALUES
+                             (4, 7, 's', '2026-01-05', 'T', 'C:\\x', '[]', '[\"a\"]', 1, 2, 1,
+                              '[[1,2]]');
                          INSERT INTO timers VALUES (1, 7, 100, 200, 300);
                          INSERT INTO cards (id, project_id, session_start, session_end, next)
                          VALUES (9, 7, 1, 2, 'zebra');
                          INSERT INTO stuck_events VALUES (1, 7, 44);
+                         INSERT INTO plan_items (id, project_id, title, note, kind, stage,
+                                                 stage_at, created_at) VALUES
+                             (5, 7, 'Recap', 'n', 'cool', 'idea', 3, 3);
                          INSERT INTO settings VALUES ('theme', '\"dark\"');",
                     )?;
-                    picture.add(c, inbox::Source::Drop, Some(7), 50)?;
+                    picture.add(c, inbox::Source::Drop, Some(7), Some(9), 50)?;
                     inbox::add_text(c, "a note", None, 60)?;
                     Ok(())
                 })
@@ -570,7 +581,7 @@ mod tests {
             .unwrap();
         let known: BTreeSet<String> = TABLES
             .into_iter()
-            .chain(["sessions", "daily_stats", "daily_totals"])
+            .chain(["sessions", "daily_stats", "daily_totals", "chat_files"])
             .map(String::from)
             .collect();
         assert_eq!(all, known);
@@ -592,7 +603,7 @@ mod tests {
         let old = inbox::store(target.path(), "old.png", &b"old"[..]).unwrap();
         target
             .db
-            .with(|c| old.add(c, inbox::Source::Drop, None, 1))
+            .with(|c| old.add(c, inbox::Source::Drop, None, None, 1))
             .unwrap();
         let target = target.import(&file);
         assert_eq!(

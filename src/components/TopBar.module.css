@@ -1,0 +1,121 @@
+.bar {
+  display: none;
+  height: 56px;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--space-sm) 0 var(--space-lg);
+}
+
+@media (max-width: 819px) {
+  .bar {
+    display: flex;
+  }
+}
+
+.title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.title > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform-origin: left center;
+  white-space: nowrap;
+}
+
+.dot {
+  composes: swatch from "../styles/shared.module.css";
+  transition: background-color 200ms ease;
+}
+
+.tool {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-muted);
+  place-items: center;
+  transition:
+    background-color var(--dur-micro) ease,
+    color var(--dur-micro) ease,
+    scale 160ms var(--ease-out);
+}
+
+.tool:active {
+  scale: 0.95;
+}
+
+.menu {
+  width: 184px;
+  margin: var(--space-2xs) 0 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--color-up);
+  box-shadow: var(--shadow);
+  color: var(--color-ink);
+  inset: auto;
+  opacity: 0;
+  position-area: bottom span-left;
+  scale: 0.96;
+  transform-origin: top right;
+  transition:
+    opacity 130ms ease,
+    scale 160ms var(--ease-out),
+    display 160ms allow-discrete,
+    overlay 160ms allow-discrete;
+}
+
+.menu:popover-open {
+  opacity: 1;
+  scale: 1;
+}
+
+@starting-style {
+  .menu:popover-open {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+.menu button {
+  display: flex;
+  width: 100%;
+  min-height: var(--control);
+  align-items: center;
+  gap: 11px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  text-align: left;
+}
+
+.menu button[aria-current] {
+  background: var(--color-fill);
+}
+
+.menu svg {
+  color: var(--color-muted);
+}
+
+@media (hover: hover) {
+  .tool:hover {
+    background: var(--color-fill);
+    color: var(--color-ink);
+  }
+
+  .menu button:hover {
+    background: var(--color-fill);
+  }
+}

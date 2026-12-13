@@ -1,0 +1,206 @@
+/* The name of a section stays on the left, what it holds is on the right. */
+.page {
+  margin-top: calc(-1 * var(--space-xs));
+}
+
+.page > section {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: var(--space-xs) var(--space-lg);
+  padding: 28px 0;
+}
+
+.page > section + section {
+  border-top: 1px solid var(--color-rule);
+}
+
+.page > section > h2 {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+
+@media (max-width: 819px) {
+  .page > section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.identity {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-md);
+}
+
+.identity > input {
+  width: 20rem;
+  max-width: 100%;
+}
+
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  margin-left: -6px;
+}
+
+.colors button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 8px solid var(--color-paper);
+  border-radius: 50%;
+  transition: scale 160ms var(--ease-out);
+}
+
+.colors button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--color-ink);
+  scale: 0.8;
+}
+
+@media (hover: hover) {
+  .colors button:not([aria-pressed="true"]):hover {
+    scale: 1.15;
+  }
+}
+
+.colors button:focus-visible {
+  border-radius: 50%;
+}
+
+.dim {
+  color: var(--color-muted);
+}
+
+.error {
+  color: var(--color-bad);
+}
+
+.rows {
+  composes: list from "../styles/shared.module.css";
+}
+
+.rows:empty {
+  display: none;
+}
+
+.rows li {
+  display: grid;
+  align-items: baseline;
+  gap: var(--space-md);
+  padding: 6px 0;
+}
+
+.rows .repo {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.rows .work {
+  grid-template-columns: 6.5rem 8.5rem 5rem minmax(0, 1fr);
+}
+
+.at {
+  color: var(--color-muted);
+}
+
+.older {
+  margin-top: var(--space-sm);
+}
+
+.older summary {
+  color: var(--color-muted);
+}
+
+.older > article {
+  margin-top: var(--space-xs);
+}
+
+.consent {
+  display: flex;
+  gap: var(--space-sm);
+  max-width: 65ch;
+  margin-top: var(--space-lg);
+}
+
+.consent input {
+  margin-top: var(--space-3xs);
+}
+
+.consentHint {
+  display: block;
+  color: var(--color-muted);
+}
+
+.commit {
+  grid-template-columns: minmax(0, 1fr) auto 6rem;
+}
+
+.commitTitle {
+  composes: clamped from "../styles/shared.module.css";
+}
+
+.commitTitle[data-ignored="true"] {
+  color: var(--color-muted);
+}
+
+.commit > span:last-child {
+  text-align: right;
+}
+
+.path {
+  display: block;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.choose {
+  margin: var(--space-sm) 0 0;
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  border: 0;
+  background: var(--color-paper-2);
+  border-radius: var(--radius-card);
+}
+
+.choose label {
+  display: flex;
+  gap: var(--space-sm);
+  padding: var(--space-2xs) 0;
+}
+
+.actions {
+  composes: actions from "../styles/shared.module.css";
+  margin-top: var(--space-lg);
+}
+
+.dialog {
+  composes: dialog arriving from "../styles/shared.module.css";
+}
+
+.dialog p {
+  margin-top: var(--space-xs);
+}
+
+.manage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.rows + button {
+  margin-top: var(--space-sm);
+}
+
+@media (max-width: 819px) {
+  .rows .work {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    row-gap: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .colors {
+    gap: 0;
+  }
+}

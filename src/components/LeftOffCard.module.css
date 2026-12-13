@@ -1,78 +1,124 @@
+/* An older note: one row of the list below the newest one. */
 .card {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-rule);
 }
 
 .latest {
-  padding: 18px 20px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--bg-field);
+  composes: panel from "../styles/shared.module.css";
+  overflow: clip;
 }
 
 .when {
-  color: var(--text-dim);
-  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2xs) var(--space-md);
+  color: var(--color-muted);
+}
+
+.latest > .when {
+  padding: var(--space-md) var(--space-lg) 0;
+}
+
+.at {
+  color: var(--color-muted);
 }
 
 .lines {
-  margin: 8px 0 0;
+  margin: var(--space-xs) 0 0;
 }
 
 .lines > div {
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
-  padding: 3px 0;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  padding: var(--space-3xs) 0;
 }
 
 .lines dt {
-  color: var(--text-dim);
+  color: var(--color-muted);
 }
 
 .lines dd {
   margin: 0;
   overflow-wrap: anywhere;
+  user-select: text;
 }
 
+/* The newest note: what comes next is large, the rest is a strip below it. */
 .latest .lines {
-  font-size: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
 }
 
 .latest .lines > div {
-  padding: 5px 0;
+  display: block;
+  flex: 1 1 0;
+  min-width: 11rem;
+  padding: var(--space-md) var(--space-lg);
+  border-top: 1px solid var(--color-rule);
+}
+
+.latest .lines > .next {
+  flex-basis: 100%;
+  order: -1;
+  padding: var(--space-sm) var(--space-lg) var(--space-lg);
+  border-top: 0;
 }
 
 .latest .next dd {
-  font-weight: 600;
+  max-width: 40ch;
+  font-size: var(--text-xl);
+  font-weight: 560;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+.yours dt {
+  color: var(--color-ink);
 }
 
 .problem {
-  margin-top: 8px;
-  color: var(--warn);
+  margin-top: var(--space-xs);
+  color: var(--color-bad);
+}
+
+.latest > .problem,
+.latest > .form {
+  margin: 0;
+  padding: var(--space-md) var(--space-lg);
 }
 
 .actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
+  composes: actions from "../styles/shared.module.css";
+  margin-top: var(--space-xs);
+}
+
+.latest > .actions {
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border-top: 1px solid var(--color-rule);
 }
 
 .form {
-  margin-top: 10px;
+  margin-top: var(--space-sm);
 }
 
 .form label {
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
+  grid-template-columns: 5.5rem minmax(0, 1fr);
   align-items: center;
-  padding: 3px 0;
-  color: var(--text-dim);
+  padding: var(--space-2xs) 0;
+  color: var(--color-muted);
 }
 
 .form input {
-  padding: 6px 9px;
-  border: 1px solid var(--line-field);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--text);
+  color: var(--color-ink);
+}
+
+@media (max-width: 819px) {
+  .latest .lines > div {
+    padding: var(--space-sm) var(--space-md);
+  }
 }

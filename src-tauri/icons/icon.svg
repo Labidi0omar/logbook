@@ -1,9 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <rect x="64" y="64" width="896" height="896" rx="208" fill="#2b6e5f"/>
-  <rect x="284" y="236" width="456" height="552" rx="56" fill="#f4f5f4"/>
-  <rect x="284" y="236" width="96" height="552" rx="48" fill="#bcd5ce"/>
-  <rect x="336" y="236" width="44" height="552" fill="#bcd5ce"/>
-  <rect x="444" y="360" width="224" height="48" rx="24" fill="#2b6e5f"/>
-  <rect x="444" y="472" width="224" height="48" rx="24" fill="#2b6e5f"/>
-  <rect x="444" y="584" width="120" height="48" rx="24" fill="#e0a13c"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="hill" x1="0" y1="0" x2=".5" y2="1">
+      <stop stop-color="#4f8f86"/>
+      <stop offset="1" stop-color="#2f6660"/>
+    </linearGradient>
+  </defs>
+  <path d="M50 0C88 0 100 12 100 50S88 100 50 100 0 88 0 50 12 0 50 0Z" fill="url(#hill)"/>
+  <g fill="#f4f2ea">
+    <rect x="18" y="63" width="62" height="17" rx="8.5" transform="rotate(-1.5 49 71)"/>
+    <rect x="33" y="43.5" width="46" height="16" rx="8" fill="#dfe6da" transform="rotate(3 56 51)"/>
+    <rect x="27" y="24" width="33" height="15.500" rx="7.700" transform="rotate(-5 43 32)"/>
+  </g>
 </svg>

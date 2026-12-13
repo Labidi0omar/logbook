@@ -1,0 +1,41 @@
+.tag {
+  min-height: 0;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--kind) 18%, transparent);
+  color: var(--kind);
+  font-size: var(--text-xs);
+  font-weight: 550;
+  transition: background-color var(--dur-micro) ease;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--kind);
+}
+
+/* Its shape already says that it can be changed. */
+.tag::picker-icon {
+  display: none;
+}
+
+.tag[data-empty] {
+  margin-left: -8px;
+  background: none;
+  color: var(--color-muted);
+}
+
+.tag:hover:enabled,
+.tag:active {
+  background: color-mix(in oklab, var(--kind) 28%, transparent);
+}
+
+.tag[data-empty]:hover:enabled,
+.tag[data-empty]:active {
+  background: var(--color-fill-2);
+  color: var(--color-ink);
+}

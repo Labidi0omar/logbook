@@ -3,6 +3,7 @@ import type { Project } from "../bindings/Project";
 import type { ProviderId } from "../bindings/ProviderId";
 import type { Situation } from "../bindings/Situation";
 import { api, errorMessage } from "../lib/api";
+import { openedMessage } from "../lib/opened";
 import { Button } from "./Button";
 import styles from "./StuckDialog.module.css";
 
@@ -58,11 +59,11 @@ export function StuckDialog(props: Props) {
   // The repo that is shown, also when the user didn't pick one.
   const shownRepo = situation?.repo_id ?? repoId;
 
-  const run = (action: Promise<unknown>, message: string) => {
+  const run = (action: Promise<string>) => {
     setBusy(true);
     setError(null);
     action.then(
-      () => {
+      (message) => {
         onDone(message);
         dialog.current?.close();
       },
@@ -74,15 +75,16 @@ export function StuckDialog(props: Props) {
   };
   const open = (agent: ProviderId) =>
     run(
-      api.openStuck(projectId, shownRepo, question, agent),
-      `Opened ${AGENTS[agent]} in a new window.`,
+      api
+        .openStuck(projectId, shownRepo, question, agent)
+        .then((opened) => openedMessage(AGENTS[agent], opened)),
     );
   const copy = () =>
     run(
       api
         .copyStuck(projectId, shownRepo, question)
-        .then((prompt) => navigator.clipboard.writeText(prompt)),
-      "Copied. Paste it into your chat app.",
+        .then((prompt) => navigator.clipboard.writeText(prompt))
+        .then(() => "Copied. Paste it into your chat app."),
     );
 
   const submit = (event: FormEvent) => {

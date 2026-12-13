@@ -1,6 +1,7 @@
 export const PAGES = [
-  { id: "dashboard", title: "Dashboard" },
+  { id: "home", title: "Home" },
   { id: "projects", title: "Projects" },
+  { id: "git", title: "Git" },
   { id: "inbox", title: "Inbox" },
   { id: "goals", title: "Goals" },
   { id: "week", title: "Week" },

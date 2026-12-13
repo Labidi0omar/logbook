@@ -1,0 +1,277 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.top > :last-child:not(.newNote) {
+  flex: none;
+}
+
+.newNote {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: 13px;
+  background: var(--color-fill);
+  color: var(--color-muted);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.newNote:enabled {
+  cursor: text;
+}
+
+.newNote:hover,
+.newNote:active {
+  background: var(--color-fill-2);
+}
+
+/* The trail: every session hangs on one line, with its day and time beside it. */
+.trail {
+  composes: list from "../styles/shared.module.css";
+}
+
+.stop {
+  display: grid;
+  grid-template-columns: 8.25rem minmax(0, 1fr);
+}
+
+.when {
+  padding-top: var(--space-md);
+}
+
+.when h2 {
+  font-size: var(--text-md);
+}
+
+.at {
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.item {
+  position: relative;
+  padding: 0 0 var(--space-md) var(--space-lg);
+  border-left: 2px solid var(--color-rule);
+}
+
+/* The session on the line. */
+.item::before {
+  position: absolute;
+  top: 21px;
+  left: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-field);
+  box-shadow: 0 0 0 5px var(--color-paper);
+  content: "";
+}
+
+.card {
+  composes: panel from "../styles/shared.module.css";
+  position: relative;
+  display: grid;
+  gap: var(--space-md);
+  padding: 14px 20px var(--space-xs);
+}
+
+.card > * {
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.head h3 {
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.head span {
+  flex: none;
+}
+
+.person {
+  color: var(--color-ink);
+}
+
+.dim {
+  color: var(--color-muted);
+}
+
+.asked {
+  display: grid;
+  gap: var(--space-3xs);
+}
+
+.asked ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+.more ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  margin-top: var(--space-2xs);
+}
+
+.asked ol li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: var(--space-sm);
+}
+
+.more summary {
+  color: var(--color-muted);
+}
+
+.more code {
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.features {
+  composes: list from "../styles/shared.module.css";
+}
+
+.features li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-top: 1px solid var(--color-rule);
+}
+
+.feature {
+  max-width: 70ch;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.feature p {
+  color: var(--color-ink-2);
+}
+
+/* The user's own words stand apart from what the AI wrote. */
+.note,
+.plain {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.note {
+  padding: var(--space-xs) var(--space-2xs) var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-control);
+  background: var(--color-fill);
+}
+
+.note > div,
+.plain > div {
+  min-width: 0;
+  padding-block: var(--space-2xs);
+}
+
+.note button {
+  color: inherit;
+}
+
+.pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.pictures figure {
+  width: 196px;
+  margin: 0;
+}
+
+.pictures figcaption {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+
+.actions,
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.card > .actions {
+  margin: 0 -20px;
+  padding: var(--space-xs) var(--space-xs) 0;
+  border-top: 1px solid var(--color-rule);
+}
+
+.add input {
+  flex: 1;
+  min-width: 200px;
+}
+
+.error {
+  color: var(--color-bad);
+}
+
+@media (max-width: 819px) {
+  .stop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .when {
+    display: flex;
+    gap: var(--space-sm);
+    padding-bottom: var(--space-xs);
+  }
+
+  .item {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .item::before {
+    display: none;
+  }
+
+  .features li {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: var(--space-xs);
+  }
+
+  .top {
+    flex-wrap: wrap;
+  }
+
+  .newNote {
+    flex-basis: 100%;
+  }
+}

@@ -74,6 +74,15 @@ pub fn after_timer_change(
     Ok(())
 }
 
+/// Works the time out again, after something that counts toward it changed.
+pub fn recount(app: &AppHandle) -> Result<()> {
+    let now = Local::now().timestamp();
+    app.state::<Db>()
+        .with(|connection| tracking::rebuild(connection, Local, now))?;
+    announce(app);
+    Ok(())
+}
+
 /// Tells the UI and the tray to show the current numbers.
 pub fn announce(app: &AppHandle) {
     let _ = app.emit(CHANGED_EVENT, ());

@@ -1,0 +1,335 @@
+.page {
+  composes: page from "../styles/shared.module.css";
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.head [role="tablist"] {
+  flex: none;
+  margin-left: auto;
+}
+
+.back {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  margin: 0 calc(-1 * var(--space-xs)) 0 -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-muted);
+  place-items: center;
+  transition:
+    background-color var(--dur-micro) ease,
+    color var(--dur-micro) ease;
+}
+
+.back:hover,
+.back:active {
+  background: var(--color-fill);
+  color: var(--color-ink);
+}
+
+.head h1 {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.name {
+  composes: cut from "../styles/shared.module.css";
+}
+
+.dot {
+  composes: swatch from "../styles/shared.module.css";
+  transition: background-color 200ms ease;
+}
+
+.error {
+  color: var(--color-bad);
+}
+
+/* What comes next, and in the same place the session that is pointed at. It has
+   a fixed height, so nothing below it moves. */
+.focus {
+  display: grid;
+  height: 258px;
+}
+
+.now,
+.past {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  grid-area: 1 / 1;
+  transition: opacity 130ms ease;
+}
+
+.past,
+.focus[data-choosing] .now {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.focus[data-choosing] .past {
+  opacity: 1;
+}
+
+.label {
+  color: var(--color-muted);
+}
+
+.label strong {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-right: var(--space-sm);
+  color: var(--color-ink);
+}
+
+.step {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 24ch;
+  margin-top: 6px;
+  padding-bottom: 0.08em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: var(--text-3xl);
+  font-weight: 560;
+  letter-spacing: -0.024em;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.step[data-long] {
+  max-width: 34ch;
+  -webkit-line-clamp: 4;
+  font-size: 1.8125rem;
+  line-height: 1.24;
+}
+
+.step[data-past] {
+  max-width: 36ch;
+  -webkit-line-clamp: 2;
+  font-size: var(--text-2xl);
+  line-height: 1.25;
+}
+
+.did {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 66ch;
+  margin-top: var(--space-xs);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  color: var(--color-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: 22px;
+}
+
+.actions > button {
+  min-height: 46px;
+  padding-inline: 22px;
+  border-radius: 13px;
+}
+
+.main {
+  display: grid;
+  padding: 0 22px;
+  border: 0;
+  background: var(--color-button);
+  color: var(--color-button-ink);
+  font-weight: 620;
+  place-items: center;
+  transition:
+    opacity var(--dur-micro) ease,
+    scale 160ms var(--ease-out);
+}
+
+.main:active {
+  scale: 0.97;
+}
+
+/* Two words in one place: the one that counts now is in focus. */
+.main > span {
+  grid-area: 1 / 1;
+  transition:
+    opacity 180ms ease,
+    filter 180ms ease,
+    translate 220ms var(--ease-out);
+  white-space: nowrap;
+}
+
+.main[data-working] > :first-child,
+.main:not([data-working]) > :last-child {
+  filter: blur(3px);
+  opacity: 0;
+}
+
+.main[data-working] > :first-child {
+  translate: 0 -8px;
+}
+
+.main:not([data-working]) > :last-child {
+  translate: 0 8px;
+}
+
+.actions .action {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 var(--space-md);
+}
+
+.time {
+  margin-top: var(--space-lg);
+}
+
+.recent {
+  margin-top: var(--space-lg);
+}
+
+.rows {
+  composes: rows from "../styles/shared.module.css";
+}
+
+.entry {
+  composes: row from "../styles/shared.module.css";
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr) auto;
+  gap: var(--space-md);
+  padding-block: 8px;
+}
+
+.quiet {
+  color: var(--color-muted);
+}
+
+.feature {
+  composes: cut from "../styles/shared.module.css";
+  font-weight: 550;
+}
+
+.quiet[data-state="broken"] {
+  color: var(--color-bad);
+}
+
+.quiet[data-state="untested"] {
+  color: var(--color-wait);
+}
+
+.quiet[data-state="unfinished"] {
+  color: var(--color-doing);
+}
+
+.others {
+  display: none;
+  margin-top: var(--space-md);
+  transition: opacity 250ms ease;
+}
+
+.other {
+  composes: row from "../styles/shared.module.css";
+  display: grid;
+  align-items: center;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 0 var(--space-sm);
+}
+
+.other strong {
+  overflow: hidden;
+  max-width: 100%;
+  justify-self: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.when {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.next {
+  composes: cut from "../styles/shared.module.css";
+  color: var(--color-muted);
+  grid-column: 2 / -1;
+}
+
+@media (hover: hover) {
+  .main:hover:enabled {
+    opacity: 0.9;
+  }
+}
+
+@media (max-height: 760px) {
+  .focus {
+    height: 238px;
+  }
+
+  .step {
+    font-size: 2.125rem;
+  }
+
+  .time {
+    margin-top: var(--space-md);
+  }
+}
+
+/* Beside another window: the other projects move in below. */
+@media (max-width: 819px) {
+  .head {
+    margin: 0 0 var(--space-md);
+  }
+
+  .head [role="tablist"] {
+    flex: 0 1 auto;
+    margin-left: 0;
+  }
+
+  .head h1,
+  .back,
+  .recent {
+    display: none;
+  }
+
+  .step {
+    font-size: 1.8125rem;
+    -webkit-line-clamp: 4;
+  }
+
+  .step[data-long] {
+    font-size: 1.5rem;
+  }
+
+  .step[data-past] {
+    font-size: var(--text-xl);
+  }
+
+  .others {
+    display: block;
+  }
+
+  .others[data-working]:not(:hover, :focus-within) {
+    opacity: 0.4;
+  }
+}

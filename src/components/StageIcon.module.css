@@ -1,0 +1,20 @@
+.icon {
+  flex: none;
+  color: var(--color-muted);
+}
+
+.icon[data-stage="planned"] {
+  color: var(--color-ink);
+}
+
+.icon[data-stage="doing"] {
+  color: var(--color-doing);
+}
+
+.icon[data-stage="testing"] {
+  color: var(--color-wait);
+}
+
+.icon[data-stage="done"] {
+  color: var(--color-ok);
+}

@@ -214,7 +214,13 @@ impl Watch {
             }
             let transaction = connection.transaction()?;
             remember(&transaction, path, stamp)?;
-            stored.add(&transaction, Source::Watch, None, Local::now().timestamp())?;
+            stored.add(
+                &transaction,
+                Source::Watch,
+                None,
+                None,
+                Local::now().timestamp(),
+            )?;
             transaction.commit()?;
             Ok(true)
         });

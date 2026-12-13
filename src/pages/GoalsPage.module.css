@@ -1,180 +1,180 @@
 .page {
-  max-width: 860px;
+  composes: page from "../styles/shared.module.css";
+}
+
+.page h1 + p {
+  margin-top: var(--space-xs);
 }
 
 .dim {
-  color: var(--text-dim);
+  color: var(--color-muted);
 }
 
 .late {
-  color: var(--warn);
+  color: var(--color-bad);
+}
+
+.left {
+  composes: dim;
+  flex: none;
+  white-space: nowrap;
+}
+
+.lateBy {
+  composes: late;
+  flex: none;
+  white-space: nowrap;
 }
 
 .goal {
-  margin-top: 24px;
-  padding: 16px 18px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  composes: panel from "../styles/shared.module.css";
+  margin-top: var(--space-lg);
+  padding-top: var(--space-2xs);
+}
+
+.goal > * {
+  padding: var(--space-xs) var(--space-lg);
 }
 
 .header {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 6px;
+  gap: var(--space-md);
 }
 
-.title,
-.text,
-.done,
-.date,
-.noDate {
-  min-width: 0;
-  padding: 3px 8px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: none;
+.goal > .header {
+  padding-top: var(--space-md);
 }
 
-.title,
-.text,
-.done {
-  flex: 1;
-  margin-left: -9px;
-  text-overflow: ellipsis;
+.progress {
+  padding-top: 0;
 }
 
 .title {
-  font-size: 16px;
-  font-weight: 600;
+  composes: inline from "../styles/shared.module.css";
+  margin-right: auto;
+  font-size: var(--text-xl);
+  font-weight: 560;
+}
+
+.text {
+  composes: inline from "../styles/shared.module.css";
+  margin-right: auto;
 }
 
 .done {
-  color: var(--text-dim);
+  composes: inline from "../styles/shared.module.css";
+  margin-right: auto;
+  color: var(--color-muted);
   text-decoration: line-through;
-}
-
-.title:hover,
-.title:focus,
-.text:hover,
-.text:focus,
-.done:hover,
-.done:focus,
-.date:hover,
-.date:focus,
-.noDate:hover,
-.noDate:focus {
-  border-color: var(--line-field);
-  background: var(--bg-field);
-}
-
-.noDate:not(:focus, :hover) {
-  color: var(--text-dim);
+  text-decoration-color: var(--color-stone);
 }
 
 .items {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
+  composes: list from "../styles/shared.module.css";
 }
 
-.items > li {
-  border-top: 1px solid var(--line);
+.goal > .items {
+  padding-block: 0;
 }
 
 .item {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 4px 0;
+  gap: var(--space-sm);
+  padding: var(--space-2xs) 0;
 }
 
 .item input[type="checkbox"] {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  accent-color: var(--accent);
+  margin-right: var(--space-2xs);
 }
 
 .add {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 10px;
+  gap: var(--space-xs);
 }
 
 .page > .add {
-  margin-top: 24px;
+  margin-top: var(--space-lg);
 }
 
 .add input {
   flex: 1;
-  max-width: 420px;
-  padding: 6px 9px;
-  border: 1px solid var(--line-field);
-  border-radius: var(--radius);
-  background: var(--bg-field);
+  max-width: 26rem;
 }
 
 .projects {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin: 16px 0 6px;
+  gap: var(--space-xs) var(--space-md);
 }
 
 .projects select {
   max-width: 300px;
-  padding: 4px 8px;
-  border: 1px solid var(--line-field);
-  border-radius: var(--radius);
-  background: var(--bg-field);
 }
 
 .project {
   display: inline-flex;
   max-width: 260px;
   align-items: center;
-  gap: 8px;
-  padding: 3px 4px 3px 11px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  gap: var(--space-2xs) var(--space-xs);
 }
 
 .projectName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  composes: cut from "../styles/shared.module.css";
 }
 
 .project button {
-  width: 22px;
-  height: 22px;
+  display: grid;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-chip);
   background: none;
-  color: var(--text-dim);
+  color: var(--color-muted);
+  place-items: center;
 }
 
-.project button:hover {
-  background: var(--bg-hover);
-  color: var(--text);
+.project button:hover,
+.project button:active {
+  background: var(--color-hover);
+  color: var(--color-ink);
 }
 
 .dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  composes: swatch from "../styles/shared.module.css";
 }
 
 .footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-xs);
+}
+
+.goal > .footer {
+  margin-top: var(--space-xs);
+  padding-block: var(--space-sm);
+  padding-right: var(--space-sm);
+  border-top: 1px solid var(--color-rule);
+}
+
+@media (max-width: 819px) {
+  .page h1 {
+    display: none;
+  }
+
+  .goal > * {
+    padding-inline: var(--space-md);
+  }
+
+  .item,
+  .header {
+    flex-wrap: wrap;
+  }
 }

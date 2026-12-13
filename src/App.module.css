@@ -1,57 +1,63 @@
 .app {
   display: grid;
-  grid-template-columns: 196px 1fr;
-  height: 100vh;
+  height: 100dvh;
+  grid-template-columns: 220px minmax(0, 1fr);
 }
 
 .content {
   overflow-y: auto;
-  padding: 28px 36px 48px;
+  padding: var(--space-lg) var(--space-xl) var(--space-2xl);
+  scrollbar-gutter: stable;
+}
+
+/* Narrow, for example next to another window: one column. The sidebar gives way
+   to the bar at the top, which then has the title. */
+@media (max-width: 819px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .app > nav {
+    display: none;
+  }
+
+  .content {
+    padding: var(--space-xs) var(--space-lg) var(--space-xl);
+    scrollbar-gutter: auto;
+  }
 }
 
 .banner {
+  composes: page from "./styles/shared.module.css";
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  max-width: 860px;
-  margin-bottom: 24px;
-  padding: 10px 14px;
-  border-radius: var(--radius);
-  background: var(--warn-bg);
-  color: var(--warn);
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-card);
+  background: color-mix(in oklab, var(--color-bad) 14%, transparent);
 }
 
 .drop {
   position: fixed;
-  z-index: 1;
-  inset: 8px;
+  z-index: var(--z-toast);
+  inset: var(--space-xs);
   display: grid;
-  place-items: center;
-  border: 2px dashed var(--accent);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  font-size: 16px;
-  font-weight: 600;
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--color-paper) 92%, transparent);
+  font-size: var(--text-2xl);
+  font-weight: 560;
+  letter-spacing: -0.02em;
   pointer-events: none;
+  place-items: center;
+  transition: opacity var(--dur-micro) ease;
 }
 
-.notices {
-  position: fixed;
-  right: 24px;
-  bottom: 20px;
-  max-width: 440px;
-}
-
-.notices p {
-  padding: 9px 14px;
-  border: 1px solid var(--line-field);
-  border-radius: var(--radius);
-  background: var(--bg-field);
-  overflow-wrap: anywhere;
-}
-
-.notices .failed {
-  border-color: var(--warn);
-  color: var(--warn);
+@starting-style {
+  .drop {
+    opacity: 0;
+  }
 }

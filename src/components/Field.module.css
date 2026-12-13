@@ -1,48 +1,54 @@
 .row {
   display: grid;
-  grid-template-columns: 1fr 280px;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) 260px;
   align-items: start;
-  padding: 14px 0;
+  gap: var(--space-lg);
+  padding: var(--space-md) 0;
+}
+
+.row label {
+  font-weight: 560;
 }
 
 .hint {
-  color: var(--text-dim);
-  font-size: 13px;
+  color: var(--color-muted);
 }
 
 .error {
+  composes: error from "../styles/shared.module.css";
   display: block;
-  color: var(--warn);
 }
 
 .control {
   width: 100%;
-  padding: 6px 9px;
-  border: 1px solid var(--line-field);
-  border-radius: var(--radius);
-  background: var(--bg-field);
 }
 
 .control[aria-invalid="true"] {
-  border-color: var(--warn);
+  border-color: var(--color-bad);
 }
 
 .number {
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: var(--text-dim);
+  gap: var(--space-xs);
+  color: var(--color-muted);
 }
 
 .number .control {
   width: 72px;
-  color: var(--text);
+  color: var(--color-ink);
 }
 
 .list {
   display: block;
+  padding: var(--space-xs) var(--space-sm);
   resize: none;
-  font-family: var(--mono);
-  font-size: 13px;
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 819px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xs);
+  }
 }

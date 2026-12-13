@@ -53,6 +53,9 @@ One line each: the decision, then why.
 
 - **Started sessions are stored in `timers`, apart from `sessions`.** `sessions` is rebuilt from scratch after every change, so it can't hold anything the user made.
 - **One session runs at a time.** Starting another project ends the first.
+- **Time with Claude Code counts as work time.** Days of work without a commit showed as nothing. Each message and tool call in a session file has a time; they are joined unless 15 minutes pass in between, so a chat left open all day doesn't count as a day. It is on by default and can be turned off.
+- **If Claude was at work before the first commit, the lead-in isn't added.** The lead-in is a guess, and the request has a real time.
+- **Time with Claude Code and no commit gets no left-off card of its own.** There is nothing to write it from, and Claude reports its work itself.
 - **A session under a minute is dropped.** It was a misclick.
 - **A running session is marked as alive every minute, and ends at the last mark after 15 minutes of silence.** A night of sleep or a crash then doesn't count as work.
 - **After an import, only the latest session of each project gets a note.** Hundreds of old notes would help nobody, and with AI they would cost money.
@@ -126,7 +129,8 @@ One line each: the decision, then why.
 - **If Windows Terminal is missing, PowerShell runs a fixed command and gets the rest through environment variables.** A folder name can then never be run as code.
 - **The agent opens even if "Let AI read this repo" is off.** That setting is about what Logbook does by itself. Here the user presses the button and sees the session.
 - **No model is passed on.** It is the user's own session, so their own defaults apply. The models in Settings are for notes.
-- **Opening an agent only works on Windows so far.** macOS and Linux need their own way to open a terminal, and it couldn't be tested. Copying the prompt works everywhere.
+- **Claude Code opens in the Claude app if it is there.** Many people never use a terminal. The documented link `claude://code/new` takes a folder and a prompt, and the app asks before it uses the folder. `claude://resume` for old sessions isn't documented, but the app reads it (seen in version 19.9903). If it ever stops working, the terminal is still a setting.
+- **Opening a terminal only works on Windows so far.** macOS and Linux need their own way to open a terminal, and it couldn't be tested. Copying the prompt works everywhere.
 - **It counts when the prompt is opened or copied, and once per project in 10 minutes.** Opening the panel by accident, or copying and then opening an agent, shouldn't change the numbers.
 - **The question itself isn't stored in the database.** Only its time and project are needed for the statistics.
 - **The hotkey picks the project with the running session, then the open one, then the one with the latest commit.** It can be changed in the panel.
@@ -182,3 +186,60 @@ One line each: the decision, then why.
 
 - **The license names "Logbook contributors".** It can be changed to a person's name before publishing.
 - **A version tag makes a draft release.** Someone should try the installers before they are public. They aren't signed.
+
+## History written by the AI
+
+- **The AI that did the work writes the entry.** It knows more than one that reads the commits afterwards, and it costs no extra session.
+- **An AI writes a file, never the database.** Reports then also arrive while Logbook is closed. The folder is in the user's home, because Windows gives the Claude app a private copy of what it writes to AppData.
+- **The reminder comes only when files changed since the last report, and once per change.** Committing the same files doesn't count as a change.
+- **One entry per feature, session and day.** Reporting again replaces it, but never the user's note.
+- **Commits are matched to a session by time.** If two sessions were open, the one that ended first gets it. The Git page shows all of them.
+- **Old sessions are found by the files they changed.** Many people start Claude Code in a parent folder, so its own folder doesn't say which project it was.
+- **Only requests, file names and the title are copied from a session.** The files can be hundreds of megabytes, and the answers are still there when they are needed for a summary.
+- **Summaries of old sessions are a button.** Reading a session is local, but a summary sends it to an AI.
+- **A feature is as its last report says.** The user can overrule it, because only they can say that something works.
+- **An AI can add a repo, but only after asking.** A no is remembered in `declined.json`, so nobody asks twice. The request waits as a file, like a report, and reports about the repo are accepted right away.
+- **The past is filled in by an agent, not by Logbook.** It takes judgment and can take long, so the user should see it and be able to stop it. Logbook writes the chats to files, because a link or command line can't hold them, and says which day and session each one is.
+- **Logbook finds the folders, and the agent decides what is a project.** The folders come from the files that were edited in old sessions. Which ones belong together, and what they are called, takes judgment, and the user confirms the list.
+- **Signing in to Claude Code happens in its own terminal window.** It can ask for a code there. Logbook only opens `claude auth login` and asks `claude auth status` until it is done, so it never sees the account. It starts when the user presses the button, because a sign-in page that opens by itself looks like an attack.
+- **A report about an earlier day gets its time from that day's chat or commits.** It then joins the right card, and doesn't look like the place where the user left off.
+- **AIs run their own copy of the program.** Otherwise an open session would block updating Logbook on Windows.
+
+## The Git page
+
+- **It starts with what could be lost.** Work without an online copy is the one thing here that can't be fixed later.
+- **The user's agent commits and pushes, not Logbook.** "Logbook never changes a repo" stays true, and a commit made by a button would have a bad message and could hold a password.
+- **It doesn't fetch.** That would need the user's sign-in, and it changes the repo.
+- **The state is read when the page is open and never stored.** It takes a moment at most, and a stored one would be wrong as soon as a file is saved.
+- **Addresses are rebuilt from host and path.** The address of a remote can hold a password or a token.
+
+## GitHub sign-in
+
+- **It uses GitHub's device flow.** It needs no server and no secret, which an app on the user's computer couldn't keep.
+- **The key GitHub gives is used once and not kept.** Logbook only needs the name and emails, and what isn't stored can't leak.
+- **It doesn't replace the sign-in of git or `gh`.** Logbook never pushes. It only tells the agent which account to expect.
+- **The account isn't part of `Settings`.** The window saves all of those at once, and could bring an old account back.
+
+## The look
+
+- **[design.md](design.md) is the rule for every screen.** Later screens have to fit it.
+- **The first page is one project, not a dashboard.** People open Logbook to see where they were, and one next step answers that better than figures. The streak and the heatmap are on the Week page.
+- **The next step comes from the latest report that has one,** unless a later report about the same feature says otherwise. Done hides it and shows the one before. A new note brings it back.
+- **A chat that only fills in the history is not work.** It reads every project, so it would make all of them look used today.
+- **The window can be 420px wide,** because it often stands next to Claude. It is the same app with the same pages.
+- **The fonts are in the app.** Loading them from a font service would go online at every start. Their licenses are in `public/licenses`, so a build carries them too.
+- **Dark is designed first, light is its own set of colors.** Turning dark colors around gives poor contrast.
+- **Dropdowns stay real `select` elements, styled with `appearance: base-select`.** The keyboard and screen readers keep working. A system without it shows its own dropdown.
+- **The title bar takes the page's color, and stays the system's own.** Snapping and the window buttons keep working. It needs Windows 11; `match_title_bar` in `window.rs` repeats two colors of `tokens.css`, so change them together.
+- **Dates have their own calendar,** because the built-in one can't be styled.
+- **Each icon is imported from its own file.** Importing the whole package makes the first load in development about a second slower.
+- **Base styles are in a CSS layer.** A screen can then always override them, whatever order the files load in.
+
+## Plans
+
+- **A plan item and a feature in the history are the same thing if they have the same name.** So everything that was built is in the plan from the start, and reports need no new tool or id.
+- **An AI picks the tag, but the user has the last word.** It comes with the report and only fills an empty tag. Once you chose a tag, or "No tag", no report changes it.
+- **The stage is worked out, not stored again with each report.** The latest of two things counts: the stage the user chose, or the last report. "Works" means done, "not tested" means to test, and the others mean doing. Moving something from To test to Done also says in the history that it works.
+- **What was worked on keeps its name and can't be deleted from the plan.** The history is where that happens.
+- **An idea from the inbox leaves its item there,** linked to the idea, so a screenshot stays with it and no text gets lost.
+- **Dragging uses pointer events.** The window takes over the system's drag and drop, for files.

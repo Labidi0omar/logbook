@@ -35,9 +35,9 @@ export function DataSettings() {
     <section className={styles.section}>
       <h2>Your data</h2>
       <p className={styles.note}>
-        Everything Logbook stores is in this folder. The only thing that ever leaves your computer is
-        what an AI reads, for projects where you allowed it or when you open an agent with “I’m
-        stuck”.
+        Everything Logbook stores is in this folder. The only thing that ever leaves your computer
+        is what an AI reads, for projects where you allowed it or when you open an agent from
+        Logbook yourself.
       </p>
       {info && (
         <div className={styles.folder}>
@@ -68,8 +68,8 @@ export function DataSettings() {
         <div>
           Daily backup
           <p className={styles.note}>
-            Logbook copies its database once a day and keeps the last 7 copies. Inbox files aren’t in
-            them.{" "}
+            Logbook copies its database once a day and keeps the last 7 copies. Inbox files aren’t
+            in them.{" "}
             {backups?.latest_at != null &&
               `${count(backups.count, "copy", "copies")}, the latest from ${date(backups.latest_at)}, ${time(backups.latest_at)}.`}
             {backups?.latest_at === null && "There is none yet."}

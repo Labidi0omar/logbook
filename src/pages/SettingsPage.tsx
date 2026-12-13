@@ -7,6 +7,8 @@ import { ListField, NumberField, SelectField } from "../components/Field";
 import { HotkeyField } from "../components/HotkeyField";
 import { api, errorMessage } from "../lib/api";
 import type { SaveSettings } from "../lib/useSettings";
+import { AgentLinks } from "../components/AgentLinks";
+import { GitHubAccount } from "../components/GitHubAccount";
 import { AiSettings } from "./AiSettings";
 import { DataSettings } from "./DataSettings";
 import styles from "./SettingsPage.module.css";
@@ -15,6 +17,11 @@ const THEMES = [
   { value: "system", label: "Same as system" },
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
+] as const;
+
+const CLAUDE_IN = [
+  { value: "app", label: "The Claude app" },
+  { value: "terminal", label: "A terminal" },
 ] as const;
 
 interface Props {
@@ -30,12 +37,12 @@ export function SettingsPage({ settings, save, tracking }: Props) {
       <h1>Settings</h1>
       {settings && (
         <>
-          <p className={styles.lead}>Changes are saved when you leave a field.</p>
+          <p className={styles.lead}>Changes are saved when you leave a field</p>
           <section className={styles.section}>
             <h2>Appearance</h2>
             <SelectField
               label="Theme"
-              hint="Applies right away."
+              hint="Applies right away"
               value={settings.theme}
               options={THEMES}
               onSave={(theme) => save({ theme })}
@@ -43,38 +50,43 @@ export function SettingsPage({ settings, save, tracking }: Props) {
           </section>
 
           <section className={styles.section}>
+            <h2>GitHub</h2>
+            <GitHubAccount tracking={tracking} />
+          </section>
+
+          <section className={styles.section}>
             <h2>Tracking</h2>
-            <p className={styles.note}>A change here updates your past work time and streak too.</p>
+            <p className={styles.note}>A change here updates your past work time and streak too</p>
             <ListField
               label="Your other commit emails"
-              hint="One per line. The emails in your git config are always included."
+              hint="One per line. The emails in your git config and on GitHub, if you sign in, are always included."
               placeholder="you@example.com"
               value={settings.author_emails}
               onSave={(author_emails) => save({ author_emails })}
             />
             <ListField
               label="Commits to ignore"
-              hint="One regular expression per line, matched against the commit message."
+              hint="One regular expression per line, matched against the commit message"
               value={settings.ignore_patterns}
               onSave={(ignore_patterns) => save({ ignore_patterns })}
             />
             <NumberField
               label="Day ends at"
-              hint="Work before this hour counts for the day before."
+              hint="Work before this hour counts for the day before"
               unit=":00"
               value={settings.day_cutoff_hour}
               onSave={(day_cutoff_hour) => save({ day_cutoff_hour })}
             />
             <NumberField
               label="Session gap"
-              hint="A longer break between two commits starts a new session."
+              hint="A longer break between two commits starts a new session"
               unit="minutes"
               value={settings.session_gap_minutes}
               onSave={(session_gap_minutes) => save({ session_gap_minutes })}
             />
             <NumberField
               label="Lead-in time"
-              hint="Added to each session for the work before its first commit."
+              hint="Added to each session for the work before its first commit"
               unit="minutes"
               value={settings.session_lead_in_minutes}
               onSave={(session_lead_in_minutes) => save({ session_lead_in_minutes })}
@@ -85,6 +97,20 @@ export function SettingsPage({ settings, save, tracking }: Props) {
               value={settings.active_project_limit}
               onSave={(active_project_limit) => save({ active_project_limit })}
             />
+            <label className={styles.check}>
+              <input
+                type="checkbox"
+                checked={settings.count_chats}
+                onChange={(event) => void save({ count_chats: event.target.checked })}
+              />
+              <span>
+                Count time with Claude Code as work time
+                <span className={styles.checkHint}>
+                  From your request until Claude is done, also without a commit. A pause of more
+                  than 15 minutes doesn’t count.
+                </span>
+              </span>
+            </label>
           </section>
 
           <Hotkeys settings={settings} save={save} />
@@ -104,6 +130,38 @@ export function SettingsPage({ settings, save, tracking }: Props) {
         </>
       )}
 
+      <section className={styles.section}>
+        <h2>History</h2>
+        <div>
+          <AgentLinks />
+        </div>
+        {settings && (
+          <SelectField
+            label="Open Claude Code in"
+            hint="Without the Claude app, Logbook uses a terminal"
+            value={settings.claude_in}
+            options={CLAUDE_IN}
+            onSave={(claude_in) => save({ claude_in })}
+          />
+        )}
+        {settings && (
+          <label className={styles.check}>
+            <input
+              type="checkbox"
+              checked={settings.read_chats}
+              onChange={(event) => void save({ read_chats: event.target.checked })}
+            />
+            <span>
+              Read my Claude Code sessions
+              <span className={styles.checkHint}>
+                Reads the sessions Claude Code keeps on this computer, and only stores the parts
+                about your linked repos. Nothing is sent anywhere. Turning it off keeps what was
+                read.
+              </span>
+            </span>
+          </label>
+        )}
+      </section>
       <Startup />
       <DataSettings />
     </div>
@@ -126,14 +184,14 @@ function Hotkeys({ settings, save }: { settings: Settings; save: SaveSettings })
       </p>
       <HotkeyField
         label="Show or hide Logbook"
-        hint="Brings the window forward, or hides it in the tray."
+        hint="Brings the window forward, or hides it in the tray"
         value={settings.window_hotkey}
         problem={problems?.window ?? null}
         onSave={(window_hotkey) => save({ window_hotkey })}
       />
       <HotkeyField
         label="I’m stuck"
-        hint="Opens a panel that hands your problem to Claude Code or Codex."
+        hint="Opens a panel that hands your problem to Claude Code or Codex"
         value={settings.stuck_hotkey}
         problem={problems?.stuck ?? null}
         onSave={(stuck_hotkey) => save({ stuck_hotkey })}
@@ -175,7 +233,7 @@ function Startup() {
         />
         <span>
           Start Logbook when you sign in to your computer
-          <span className={styles.checkHint}>It starts in the tray, without opening a window.</span>
+          <span className={styles.checkHint}>It starts in the tray, without opening a window</span>
         </span>
       </label>
       {error !== null && (
@@ -215,7 +273,7 @@ function WatchedFolder({ folder, onSave }: WatchedFolderProps) {
         subfolders are ignored.
       </p>
       <div className={styles.folder}>
-        {folder === "" ? <span>No folder is watched.</span> : <code>{folder}</code>}
+        {folder === "" ? <span>No folder is watched</span> : <code>{folder}</code>}
         <div className={styles.buttons}>
           <Button onClick={() => run(pick())}>
             {folder === "" ? "Choose a folder…" : "Change…"}

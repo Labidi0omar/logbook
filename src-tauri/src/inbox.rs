@@ -1,7 +1,7 @@
 //! Screenshots, files and text notes. Files are copied into Logbook's own
 //! folder; the originals are never touched.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
@@ -43,6 +43,8 @@ pub struct InboxItem {
     #[ts(type = "number")]
     pub at: i64,
     pub project_id: Option<i32>,
+    /// It was made into an idea.
+    pub planned: bool,
     /// A guess, for items without a project.
     pub suggested_id: Option<i32>,
 }
@@ -69,6 +71,9 @@ impl Source {
 pub struct Pasted {
     pub name: String,
     pub project_id: Option<i64>,
+    /// The entry in the history it belongs to.
+    #[serde(default)]
+    pub entry_id: Option<i64>,
 }
 
 /// A copy of a file that has no row in the database yet.
@@ -187,19 +192,22 @@ impl Stored {
         connection: &Connection,
         source: Source,
         project_id: Option<i64>,
+        entry_id: Option<i64>,
         now: i64,
     ) -> Result<()> {
         let is_image = extension(&self.name)
             .is_some_and(|e| config::INBOX_IMAGE_EXTENSIONS.contains(&e.as_str()));
         connection.execute(
-            "INSERT INTO inbox_items (kind, name, stored_name, source, project_id, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            "INSERT INTO inbox_items (kind, name, stored_name, source, project_id, entry_id,
+                                      created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             (
                 if is_image { "image" } else { "file" },
                 &self.name,
                 &self.stored_name,
                 source.key(),
                 project_id,
+                entry_id,
                 now,
             ),
         )?;
@@ -246,7 +254,7 @@ pub fn remove_unused(connection: &Connection, data_dir: &Path) -> Result<()> {
 /// names are lost.
 pub fn adopt_unused(connection: &Connection, data_dir: &Path, now: i64) -> Result<()> {
     for file in unused(connection, data_dir)? {
-        file.add(connection, Source::Drop, None, now)?;
+        file.add(connection, Source::Drop, None, None, now)?;
     }
     Ok(())
 }
@@ -257,9 +265,10 @@ pub fn add_file(
     stored: &Stored,
     source: Source,
     project_id: Option<i64>,
+    entry_id: Option<i64>,
     now: i64,
 ) -> Result<()> {
-    let added = db.with(|connection| stored.add(connection, source, project_id, now));
+    let added = db.with(|connection| stored.add(connection, source, project_id, entry_id, now));
     if added.is_err() {
         stored.discard();
     }
@@ -292,7 +301,10 @@ pub fn add_text(
 
 pub fn set_project(connection: &Connection, id: i64, project_id: Option<i64>) -> Result<()> {
     connection.execute(
-        "UPDATE inbox_items SET project_id = ?2 WHERE id = ?1",
+        // An entry and an idea are about one project.
+        "UPDATE inbox_items
+         SET entry_id = iif(project_id IS ?2, entry_id, NULL),
+             plan_id = iif(project_id IS ?2, plan_id, NULL), project_id = ?2 WHERE id = ?1",
         (id, project_id),
     )?;
     Ok(())
@@ -358,6 +370,65 @@ pub fn of_project(
     items(connection, data_dir, "project_id = ?2", Some(project_id))
 }
 
+/// The pictures and files of each of the project's entries.
+pub fn of_entries(
+    connection: &Connection,
+    data_dir: &Path,
+    project_id: i64,
+) -> Result<HashMap<i32, Vec<InboxItem>>> {
+    grouped(connection, data_dir, "entry_id", project_id)
+}
+
+/// What each of the project's ideas was made from.
+pub fn of_plan(
+    connection: &Connection,
+    data_dir: &Path,
+    project_id: i64,
+) -> Result<HashMap<i32, Vec<InboxItem>>> {
+    grouped(connection, data_dir, "plan_id", project_id)
+}
+
+/// `owner` is always one of the fixed names above.
+fn grouped(
+    connection: &Connection,
+    data_dir: &Path,
+    owner: &str,
+    project_id: i64,
+) -> Result<HashMap<i32, Vec<InboxItem>>> {
+    let folder = folder(data_dir);
+    let mut found: HashMap<i32, Vec<InboxItem>> = HashMap::new();
+    let mut statement = connection.prepare_cached(&format!(
+        "SELECT {COLUMNS}, {owner} FROM inbox_items
+         WHERE {owner} IS NOT NULL AND project_id = ?1 ORDER BY id"
+    ))?;
+    let rows = statement.query_map([project_id], |row| Ok((row.get(10)?, item(row, &folder)?)))?;
+    for row in rows {
+        let (entry, item) = row?;
+        found.entry(entry).or_default().push(item);
+    }
+    Ok(found)
+}
+
+const COLUMNS: &str = "id, kind, name, stored_name, text, note, source, created_at, project_id,
+     plan_id IS NOT NULL";
+
+fn item(row: &Row, folder: &Path) -> rusqlite::Result<InboxItem> {
+    let stored_name: Option<String> = row.get(3)?;
+    Ok(InboxItem {
+        id: row.get(0)?,
+        kind: row.get(1)?,
+        name: row.get(2)?,
+        path: stored_name.map(|name| folder.join(name).display().to_string()),
+        text: row.get(4)?,
+        note: row.get(5)?,
+        source: row.get(6)?,
+        at: row.get(7)?,
+        project_id: row.get(8)?,
+        planned: row.get(9)?,
+        suggested_id: None,
+    })
+}
+
 /// `filter` is always one of the fixed texts above.
 fn items(
     connection: &Connection,
@@ -366,29 +437,14 @@ fn items(
     project_id: Option<i64>,
 ) -> Result<Vec<InboxItem>> {
     let folder = folder(data_dir);
-    let read = |row: &Row| {
-        let stored_name: Option<String> = row.get(3)?;
-        Ok(InboxItem {
-            id: row.get(0)?,
-            kind: row.get(1)?,
-            name: row.get(2)?,
-            path: stored_name.map(|name| folder.join(name).display().to_string()),
-            text: row.get(4)?,
-            note: row.get(5)?,
-            source: row.get(6)?,
-            at: row.get(7)?,
-            project_id: row.get(8)?,
-            suggested_id: None,
-        })
-    };
     // `?2 IS ?2` is always true; it lets every filter take the same parameters.
     Ok(connection
         .prepare_cached(&format!(
-            "SELECT id, kind, name, stored_name, text, note, source, created_at, project_id
+            "SELECT {COLUMNS}
              FROM inbox_items WHERE {filter} AND ?2 IS ?2
              ORDER BY created_at DESC, id DESC LIMIT ?1"
         ))?
-        .query_map((config::INBOX_SHOWN, project_id), read)?
+        .query_map((config::INBOX_SHOWN, project_id), |row| item(row, &folder))?
         .collect::<rusqlite::Result<_>>()?)
 }
 
@@ -482,7 +538,7 @@ mod tests {
             fs::write(&original, "pixels").unwrap();
             for _ in 0..2 {
                 let stored = copy(data, &original).unwrap();
-                add_file(db, &stored, Source::Drop, Some(1), 5).unwrap();
+                add_file(db, &stored, Source::Drop, Some(1), None, 5).unwrap();
             }
             let items = inbox(db, data).sorted;
             assert_eq!(items.len(), 2);
@@ -512,7 +568,7 @@ mod tests {
             assert_eq!(error, "“big.mov” is larger than 100 MB.");
             let stored = store(data, "x.png", io::empty()).unwrap();
             let no_such_project = Some(99);
-            assert!(add_file(db, &stored, Source::Paste, no_such_project, 0).is_err());
+            assert!(add_file(db, &stored, Source::Paste, no_such_project, None, 0).is_err());
             assert_eq!(fs::read_dir(folder(data)).unwrap().count(), 0);
             assert!(db.with(|c| add_text(c, " \n ", None, 0)).is_err());
         });

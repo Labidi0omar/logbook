@@ -11,9 +11,10 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [dependencies]
 keyring = "4.2.0"
+memchr = "2"
 process-wrap = { version = "11.1.0", default-features = false, features = ["std", "creation-flags", "job-object", "process-group"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json", "rustls", "system-proxy"] }
-chrono = "0.4.46"
+chrono = { version = "0.4.46", features = ["serde"] }
 dunce = "1.0.5"
 git2 = { version = "0.21.0", default-features = false }
 notify = "9.0.0"
@@ -30,6 +31,9 @@ ts-rs = "12.0.1"
 tauri-plugin-global-shortcut = "2.4.1"
 tauri-plugin-autostart = "2"
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_UI_Shell"] }
 
 [profile.release]
 lto = "thin"

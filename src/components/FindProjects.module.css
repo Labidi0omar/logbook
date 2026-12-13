@@ -1,0 +1,8 @@
+.find {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.error {
+  composes: error from "../styles/shared.module.css";
+}

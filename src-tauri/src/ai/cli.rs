@@ -137,12 +137,12 @@ impl Provider for Cli {
         if failed {
             let name = self.id.name();
             if everything.contains("Not logged in") || everything.contains("/login") {
-                let login = match self.id {
-                    ProviderId::Codex => "codex login",
-                    _ => "claude auth login",
+                let how = match self.id {
+                    ProviderId::Codex => "Run “codex login” in a terminal",
+                    _ => "Press “Sign in” in Settings, under AI notes",
                 };
                 return Err(Failure::new(
-                    format!("{name} isn't signed in. Run “{login}” in a terminal, then try again."),
+                    format!("{name} isn't signed in. {how}, then try again."),
                     everything,
                 ));
             }
@@ -305,6 +305,69 @@ fn search_folders() -> Vec<PathBuf> {
         .collect()
 }
 
+/// Whether the user is signed in. Only Claude Code can be asked.
+pub fn signed_in(id: ProviderId) -> Option<bool> {
+    if id != ProviderId::Claude {
+        return None;
+    }
+    let args = ["auth", "status"].map(str::to_owned);
+    let timeout = Duration::from_secs(10);
+    let output = run(&installed(id)?, &args, &std::env::temp_dir(), "", timeout).ok()?;
+    // An older version may not know this, or say it differently.
+    let status: Value = serde_json::from_str(&output.stdout).ok()?;
+    status["loggedIn"].as_bool()
+}
+
+/// Opens Claude Code's own sign-in, and waits until the user is done. It runs in
+/// a terminal window, because it may ask for a code there. Logbook never sees
+/// the account.
+pub fn sign_in(id: ProviderId) -> crate::error::Result<()> {
+    let failed = |text: &str| Err(crate::error::AppError::InvalidInput(text.into()));
+    let program = match id {
+        ProviderId::Claude => installed(id),
+        _ => None,
+    };
+    let Some(program) = program else {
+        return failed("Only Claude Code can be signed in from here, and only if it's installed.");
+    };
+    if signed_in(id) == Some(true) {
+        return Ok(());
+    }
+    let folder = std::env::home_dir().unwrap_or_else(std::env::temp_dir);
+    crate::terminal::open(&folder, &program, &["auth".into(), "login".into()])?;
+    let deadline = Instant::now() + config::SIGN_IN_TIMEOUT;
+    while Instant::now() < deadline && !quitting() {
+        std::thread::sleep(Duration::from_secs(2));
+        if signed_in(id) == Some(true) {
+            return Ok(());
+        }
+    }
+    failed("Claude Code still isn't signed in. Finish it in the browser, or try again.")
+}
+
+/// Runs one of the CLI's own commands, such as `codex mcp add`.
+pub fn call(id: ProviderId, args: &[&str]) -> crate::error::Result<()> {
+    let name = id.name();
+    let failed = crate::error::AppError::InvalidInput;
+    let program = installed(id).ok_or_else(|| failed(format!("{name} isn't installed.")))?;
+    let args: Vec<String> = args.iter().map(|arg| (*arg).to_owned()).collect();
+    let timeout = Duration::from_secs(30);
+    let output = run(&program, &args, &std::env::temp_dir(), "", timeout)
+        .map_err(|problem| failed(problem.message(id, timeout)))?;
+    if output.ok {
+        return Ok(());
+    }
+    let reason = output
+        .stderr
+        .lines()
+        .rev()
+        .find(|line| !line.trim().is_empty());
+    Err(failed(format!(
+        "{name} refused: {}",
+        clip(reason.unwrap_or("it didn't say why").trim(), 200)
+    )))
+}
+
 /// Where the CLI of this provider is.
 pub fn installed(id: ProviderId) -> Option<PathBuf> {
     find_program(id.command()?)
@@ -395,7 +458,7 @@ pub mod tests {
         assert_eq!(answer, r#"{"doing": "x"}"#);
         let failure = say(r#"{"is_error": true, "result": "Not logged in · Please run /login"}"#);
         let message = failure.unwrap_err().message;
-        assert!(message.contains("claude auth login"), "{message}");
+        assert!(message.contains("Sign in"), "{message}");
         let failure = say(r#"{"is_error": true, "result": "Usage limit reached"}"#);
         let message = failure.unwrap_err().message;
         assert_eq!(message, "Claude Code failed: Usage limit reached");

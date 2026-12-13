@@ -1,0 +1,27 @@
+.grid {
+  composes: list from "../styles/shared.module.css";
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-lg) var(--space-md);
+}
+
+.grid li {
+  min-width: 0;
+}
+
+.grid li > button {
+  height: 184px;
+  margin-bottom: var(--space-xs);
+}
+
+.title {
+  composes: cut from "../styles/shared.module.css";
+}
+
+.dim {
+  color: var(--color-muted);
+}
+
+.at {
+  color: var(--color-muted);
+}

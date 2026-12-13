@@ -1,23 +1,32 @@
 .figures {
   display: flex;
-  gap: 40px;
-  margin: 20px 0 28px;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-xl);
+  margin: 0;
+}
+
+.figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
 }
 
 .figures dt {
-  color: var(--text-dim);
-  font-size: 13px;
+  color: var(--color-muted);
 }
 
 .figures dd {
   margin: 0;
-  font-size: 20px;
-  font-weight: 600;
+  font-size: var(--text-2xl);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .note {
-  margin-left: 10px;
-  color: var(--text-dim);
-  font-size: 13px;
-  font-weight: 400;
+  margin-left: var(--space-xs);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 450;
+  letter-spacing: 0;
 }

@@ -1,0 +1,227 @@
+.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.board .column {
+  min-width: 0;
+  min-height: 320px;
+  margin: 0;
+  padding: var(--space-sm) var(--space-xs) var(--space-xs);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  transition: background-color var(--dur-micro) ease;
+}
+
+.board .column[data-over] {
+  background: var(--color-fill-2);
+}
+
+.board .column h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 var(--space-2xs) var(--space-sm);
+  font-size: var(--text-sm);
+}
+
+.icon {
+  display: grid;
+}
+
+.amount {
+  margin-left: auto;
+  color: var(--color-muted);
+  font-weight: 450;
+  transition:
+    opacity 200ms ease,
+    translate 240ms var(--ease-out);
+}
+
+@starting-style {
+  .amount {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+
+/* A card that is held or on its way is above all columns. */
+.column li {
+  position: relative;
+}
+
+.column li:has([data-dragged]) {
+  z-index: var(--z-raised);
+}
+
+/* The room for a card that is held over this column. */
+.slot {
+  border: 1.5px dashed var(--color-field);
+  border-radius: 12px;
+  transition: opacity 160ms ease;
+}
+
+@starting-style {
+  .slot {
+    opacity: 0;
+  }
+}
+
+.add {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-2xs);
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  transition:
+    background-color var(--dur-micro) ease,
+    color var(--dur-micro) ease;
+}
+
+.add:hover,
+.add:active {
+  background: var(--color-fill);
+  color: var(--color-ink);
+}
+
+.new {
+  width: 100%;
+  margin-top: var(--space-2xs);
+}
+
+.column ul {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--color-up);
+  user-select: none;
+  transition: box-shadow var(--dur-micro) ease;
+}
+
+@media (hover: hover) {
+  .card {
+    cursor: grab;
+  }
+
+  .open {
+    cursor: inherit;
+  }
+
+  .card:hover {
+    box-shadow: 0 0 0 1px var(--color-field);
+  }
+}
+
+.card[data-dragged] {
+  box-shadow:
+    0 0 0 1px var(--color-field),
+    0 18px 44px -14px rgb(0 0 0 / 0.55);
+  cursor: grabbing;
+  will-change: transform;
+}
+
+.card img {
+  width: 100%;
+  height: 84px;
+  border-radius: var(--radius-chip);
+  object-fit: cover;
+}
+
+.open {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+/* The whole card opens it. */
+.open::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  content: "";
+}
+
+.open:focus-visible {
+  outline: none;
+}
+
+.open:focus-visible::after {
+  outline: 2px solid var(--color-ink);
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-weight: 550;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+/* Under the title, like the tag of a file. It is above the button that opens the card. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-xs);
+}
+
+.facts select {
+  position: relative;
+}
+
+.broken {
+  color: var(--color-bad);
+  font-size: var(--text-xs);
+}
+
+.more {
+  width: 100%;
+  min-height: var(--control);
+  margin-top: var(--space-2xs);
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+}
+
+.more:hover,
+.more:active {
+  color: var(--color-ink);
+}
+
+/* One column at a time, with the edge of the next one in sight. */
+@media (max-width: 819px) {
+  .board {
+    overflow-x: auto;
+    grid-template-columns: repeat(5, min(260px, 78vw));
+    scroll-snap-type: x proximity;
+  }
+
+  .column {
+    scroll-snap-align: start;
+  }
+}

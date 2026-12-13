@@ -1,0 +1,149 @@
+/* Pieces that more than one screen is made of. Use them with "composes".
+   The layers make sure that a screen can always change what it takes from here. */
+@layer base, shared;
+
+@layer shared {
+  /* A group of things that belong together, a little raised. Never one in another. */
+  .panel {
+    min-width: 0;
+    border-radius: var(--radius-card);
+    background: var(--color-paper-2);
+  }
+
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dim {
+    color: var(--color-muted);
+  }
+
+  .error {
+    color: var(--color-bad);
+  }
+
+  /* The color of a project. */
+  .swatch {
+    display: inline-block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  .cut {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Two lines at most. The title attribute has all of it. */
+  .clamped {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .dialog {
+    width: min(27rem, 92vw);
+    max-height: 92dvh;
+    padding: 28px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--color-paper);
+    box-shadow: var(--shadow);
+    color: var(--color-ink);
+  }
+
+  .dialog::backdrop {
+    background: var(--color-scrim);
+  }
+
+  /* For a dialog opened with the mouse. One that a hotkey opens is there at once. */
+  .arriving[open],
+  .arriving[open]::backdrop {
+    transition:
+      opacity var(--dur-panel) var(--ease-out),
+      scale var(--dur-panel) var(--ease-out);
+  }
+
+  @starting-style {
+    .arriving[open] {
+      opacity: 0;
+      scale: 0.97;
+    }
+
+    .arriving[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+
+  /* Text that can be edited in place: pointing at it shows the field. It is as
+     wide as its text. */
+  .inline {
+    field-sizing: content;
+    min-width: 6rem;
+    max-width: 100%;
+    min-height: 32px;
+    padding: var(--space-2xs) 0;
+    margin-inline: calc(-1 * var(--space-xs));
+    padding-inline: var(--space-xs);
+    border-radius: var(--radius-chip);
+    background: none;
+    text-overflow: ellipsis;
+  }
+
+  .inline:hover,
+  .inline:focus {
+    background: var(--color-fill);
+  }
+
+  /* A list where each row opens something. The rows reach past the text around
+     them, so that the text lines up. */
+  .rows {
+    margin: 0 calc(-1 * var(--space-sm));
+    padding: 0;
+    list-style: none;
+  }
+
+  .row {
+    width: 100%;
+    padding: 10px var(--space-sm);
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    text-align: left;
+    transition: background-color var(--dur-micro) ease;
+  }
+
+  .row:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .row:active {
+    background: var(--color-hover);
+  }
+
+  @media (hover: hover) {
+    .row:hover {
+      background: var(--color-hover);
+    }
+  }
+
+  .page {
+    max-width: 60rem;
+    margin-inline: auto;
+  }
+}

@@ -1,5 +1,7 @@
-//! Works out when the user was working, from commit times and from the sessions
-//! they started by hand.
+//! Works out when the user was working: from commit times, from the sessions they
+//! started by hand, and from when Claude Code worked for them.
+
+use crate::config::SHORTEST_TIMED_SECONDS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Session {
@@ -11,10 +13,12 @@ pub struct Session {
 }
 
 /// One project's sessions. Time started by hand (`timed`, which never overlap)
-/// wins over the time worked out from commits. `times` are in ascending order.
+/// wins over the rest. Time with Claude Code (`chats`) and the time worked out
+/// from commits are joined where they overlap. `times` are in ascending order.
 pub fn combine(
     times: &[i64],
     timed: &[(i64, i64)],
+    chats: &[(i64, i64)],
     gap_minutes: u32,
     lead_in_minutes: u32,
 ) -> Vec<Session> {
@@ -34,17 +38,26 @@ pub fn combine(
         .copied()
         .filter(|time| !timed.iter().any(|span| within(*time, *span)))
         .collect();
+    let chats = union(chats.to_vec());
+    let mut loose: Vec<Session> = Vec::new();
     let mut rest = outside.as_slice();
     for session in infer(&outside, gap_minutes, lead_in_minutes) {
         let (own, later) = rest.split_at(session.commits as usize);
         rest = later;
-        for (start, end) in cut(session.start, session.end, timed) {
+        let begin = own.first().map_or(session.start, |first| {
+            // The lead-in is a guess. Claude Code knows when it was asked.
+            let known = chats
+                .iter()
+                .find(|chat| session.start <= chat.1 && chat.0 <= *first);
+            known.map_or(session.start, |chat| chat.0.max(session.start))
+        });
+        for (start, end) in cut(begin, session.end, timed) {
             let commits = count(own, |time| within(time, (start, end)));
             // Time cut off before the first commit is only lead-in, and the
             // user said when they really started.
             let only_lead_in = own.first().is_some_and(|first| end < *first);
             if !only_lead_in && (commits > 0 || start < end) {
-                sessions.push(Session {
+                loose.push(Session {
                     start,
                     end,
                     commits,
@@ -53,8 +66,37 @@ pub fn combine(
             }
         }
     }
+    loose.extend(
+        chats
+            .iter()
+            .flat_map(|chat| cut(chat.0, chat.1, timed))
+            .filter(|(start, end)| end - start >= SHORTEST_TIMED_SECONDS)
+            .map(|(start, end)| Session {
+                start,
+                end,
+                commits: 0,
+                timed: false,
+            }),
+    );
+    sessions.extend(join(loose));
     sessions.sort_unstable_by_key(|session| session.start);
     sessions
+}
+
+/// Makes one session of the ones that overlap.
+fn join(mut sessions: Vec<Session>) -> Vec<Session> {
+    sessions.sort_unstable_by_key(|session| session.start);
+    let mut joined: Vec<Session> = Vec::new();
+    for session in sessions {
+        match joined.last_mut() {
+            Some(last) if session.start < last.end => {
+                last.end = last.end.max(session.end);
+                last.commits += session.commits;
+            }
+            _ => joined.push(session),
+        }
+    }
+    joined
 }
 
 fn count(times: &[i64], matches: impl Fn(i64) -> bool) -> u32 {
@@ -158,12 +200,20 @@ mod tests {
 
     /// Start, end, commits and whether it was started by hand, in minutes.
     fn combined(minutes: &[i64], timed: &[(i64, i64)]) -> Vec<(i64, i64, u32, bool)> {
+        with_chats(minutes, timed, &[])
+    }
+
+    fn with_chats(
+        minutes: &[i64],
+        timed: &[(i64, i64)],
+        chats: &[(i64, i64)],
+    ) -> Vec<(i64, i64, u32, bool)> {
+        let seconds = |spans: &[(i64, i64)]| -> Vec<(i64, i64)> {
+            let spans = spans.iter();
+            spans.map(|(a, b)| (a * MINUTE, b * MINUTE)).collect()
+        };
         let times: Vec<i64> = minutes.iter().map(|m| m * MINUTE).collect();
-        let timed: Vec<_> = timed
-            .iter()
-            .map(|(a, b)| (a * MINUTE, b * MINUTE))
-            .collect();
-        combine(&times, &timed, 90, 30)
+        combine(&times, &seconds(timed), &seconds(chats), 90, 30)
             .iter()
             .map(|s| (s.start / MINUTE, s.end / MINUTE, s.commits, s.timed))
             .collect()
@@ -193,6 +243,42 @@ mod tests {
         assert_eq!(
             combined(&[1015], &[(1000, 1010)]),
             [(1000, 1010, 0, true), (1010, 1015, 1, false)]
+        );
+    }
+
+    #[test]
+    fn time_with_claude_counts_without_a_commit() {
+        assert_eq!(
+            with_chats(&[], &[], &[(0, 20), (10, 30), (60, 70), (90, 90)]),
+            [(0, 30, 0, false), (60, 70, 0, false)]
+        );
+    }
+
+    #[test]
+    fn time_with_claude_and_commits_count_once() {
+        // Claude was asked at 1000, so the lead-in before that isn't added.
+        assert_eq!(
+            with_chats(&[1010], &[], &[(1000, 1020)]),
+            [(1000, 1020, 1, false)]
+        );
+        // Also if the commit came a bit later.
+        assert_eq!(
+            with_chats(&[1015], &[], &[(1000, 1010)]),
+            [(1000, 1015, 1, false)]
+        );
+        // Claude's other work that day stays its own session.
+        assert_eq!(
+            with_chats(&[1010], &[], &[(500, 520)]),
+            [(500, 520, 0, false), (980, 1010, 1, false)]
+        );
+        // What was started by hand wins.
+        assert_eq!(
+            with_chats(&[1010], &[(1005, 1030)], &[(1000, 1040)]),
+            [
+                (1000, 1005, 0, false),
+                (1005, 1030, 1, true),
+                (1030, 1040, 0, false)
+            ]
         );
     }
 

@@ -2438,6 +2438,7 @@ dependencies = [
  "dunce",
  "git2",
  "keyring",
+ "memchr",
  "notify",
  "process-wrap",
  "regex",
@@ -2455,6 +2456,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "ts-rs",
+ "windows-sys 0.61.2",
  "zip",
 ]
 

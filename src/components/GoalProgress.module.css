@@ -1,21 +1,22 @@
 .progress {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  color: var(--text-dim);
+  gap: var(--space-sm);
+  color: var(--color-muted);
   white-space: nowrap;
 }
 
 .track {
-  overflow: hidden;
-  width: 64px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--line);
+  overflow: clip;
+  width: 96px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-stone);
 }
 
 .track > span {
   display: block;
   height: 100%;
-  background: var(--accent);
+  border-radius: 3px;
+  background: var(--color-ink);
 }

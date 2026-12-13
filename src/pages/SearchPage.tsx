@@ -9,11 +9,14 @@ import styles from "./SearchPage.module.css";
 interface Props {
   query: string;
   tracking: Tracking | null;
-  /** Null: the hit is in the inbox. */
-  onOpen: (projectId: number | null) => void;
+  /** Without a project the hit is in the inbox. */
+  onOpen: (projectId: number | null, kind: keyof Found) => void;
 }
 
 const GROUPS: { key: keyof Found; title: string }[] = [
+  { key: "entries", title: "Features and notes" },
+  { key: "plan", title: "Ideas and plans" },
+  { key: "chats", title: "What you asked" },
   { key: "cards", title: "Left-off notes" },
   { key: "inbox", title: "Notes and screenshots" },
   { key: "commits", title: "Commits" },
@@ -52,7 +55,7 @@ export function SearchPage({ query, tracking, onOpen }: Props) {
         </p>
       )}
       {found && groups.length === 0 && (
-        <p className={styles.dim}>Nothing found in your notes, inbox or commits.</p>
+        <p className={styles.dim}>Nothing found in your history, plans, notes, inbox or commits</p>
       )}
       {found &&
         groups.map(({ key, title }) => (
@@ -61,7 +64,11 @@ export function SearchPage({ query, tracking, onOpen }: Props) {
             <ul className={styles.hits}>
               {found[key].map((hit) => (
                 <li key={hit.id}>
-                  <Result hit={hit} tracking={tracking} onOpen={onOpen} />
+                  <Result
+                    hit={hit}
+                    tracking={tracking}
+                    onOpen={() => onOpen(hit.project_id, key)}
+                  />
                 </li>
               ))}
             </ul>
@@ -71,16 +78,22 @@ export function SearchPage({ query, tracking, onOpen }: Props) {
   );
 }
 
-function Result({ hit, tracking, onOpen }: { hit: Hit } & Omit<Props, "query">) {
+interface ResultProps {
+  hit: Hit;
+  tracking: Tracking | null;
+  onOpen: () => void;
+}
+
+function Result({ hit, tracking, onOpen }: ResultProps) {
   const project = tracking?.projects.find(({ id }) => id === hit.project_id);
   return (
-    <button type="button" className={styles.hit} onClick={() => onOpen(hit.project_id)}>
+    <button type="button" className={styles.hit} onClick={onOpen}>
       <span className={styles.text}>
         {hit.parts.map((part, index) =>
           index % 2 === 1 ? <mark key={index}>{part}</mark> : <span key={index}>{part}</span>,
         )}
       </span>
-      <span className={styles.project}>
+      <span className={styles.project} title={project?.name}>
         {project && <span className={styles.dot} style={{ background: project.color }} />}
         {project?.name ?? "Inbox"}
       </span>

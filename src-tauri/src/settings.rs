@@ -8,6 +8,7 @@ use ts_rs::TS;
 use crate::ai::AiChoice;
 use crate::config;
 use crate::error::{AppError, Result};
+use crate::open_agent::ClaudeIn;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
@@ -40,6 +41,10 @@ pub struct Settings {
     pub session_gap_minutes: u32,
     pub session_lead_in_minutes: u32,
     pub active_project_limit: u32,
+    /// Show the sessions that Claude Code keeps on this computer.
+    pub read_chats: bool,
+    /// The time Claude Code worked on a project counts as work time.
+    pub count_chats: bool,
     pub ignore_patterns: Vec<String>,
     /// New files in this folder are added to the inbox. Empty: off.
     pub inbox_folder: String,
@@ -47,6 +52,8 @@ pub struct Settings {
     pub window_hotkey: String,
     pub stuck_hotkey: String,
     pub ai_choice: AiChoice,
+    /// Where Logbook opens Claude Code for the user.
+    pub claude_in: ClaudeIn,
     /// Empty: the provider's own default.
     pub claude_model: String,
     pub codex_model: String,
@@ -64,11 +71,14 @@ impl Default for Settings {
             session_gap_minutes: config::SESSION_GAP_MINUTES,
             session_lead_in_minutes: config::SESSION_LEAD_IN_MINUTES,
             active_project_limit: config::ACTIVE_PROJECT_LIMIT,
+            read_chats: true,
+            count_chats: true,
             ignore_patterns: config::IGNORE_PATTERNS.map(String::from).to_vec(),
             inbox_folder: String::new(),
             window_hotkey: config::WINDOW_HOTKEY.into(),
             stuck_hotkey: config::STUCK_HOTKEY.into(),
             ai_choice: AiChoice::ClaudeThenCodex,
+            claude_in: ClaudeIn::App,
             claude_model: String::new(),
             codex_model: String::new(),
             api_base_url: String::new(),

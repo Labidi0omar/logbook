@@ -1,0 +1,72 @@
+.strip {
+  position: relative;
+  height: 124px;
+  border-bottom: 1px solid var(--color-rule);
+  cursor: pointer;
+  touch-action: none;
+}
+
+@media (max-height: 760px) {
+  .strip {
+    height: 104px;
+  }
+}
+
+.strip:focus-visible {
+  outline-offset: 6px;
+}
+
+.strip p {
+  position: absolute;
+  bottom: var(--space-xs);
+  color: var(--color-muted);
+}
+
+/* Its project's color is in "color". Only the open project shows it. */
+.stone {
+  position: absolute;
+  background: var(--color-stone);
+  transition:
+    background-color 250ms ease,
+    opacity 200ms ease;
+}
+
+.stone[data-mine],
+.stone[data-live],
+.stone[data-chosen] {
+  background: currentcolor;
+}
+
+.strip[data-choosing] .stone:not([data-chosen]) {
+  opacity: 0.4;
+}
+
+.stone[data-live] {
+  animation: live 2s ease-in-out infinite;
+}
+
+@keyframes live {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.strip[data-first] .stone:not([data-live]) {
+  animation: settle 420ms var(--ease-out) backwards;
+}
+
+/* Each stone is put on the stack from above. */
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 7px;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}

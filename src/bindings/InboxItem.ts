@@ -18,6 +18,10 @@ path: string | null, text: string | null, note: string,
  */
 source: string, at: number, project_id: number | null, 
 /**
+ * It was made into an idea.
+ */
+planned: boolean, 
+/**
  * A guess, for items without a project.
  */
 suggested_id: number | null, };

@@ -1,0 +1,42 @@
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+}
+
+.row button {
+  flex: none;
+}
+
+.note {
+  max-width: 65ch;
+  overflow-wrap: anywhere;
+  color: var(--color-muted);
+}
+
+.code {
+  margin: var(--space-xs) 0 var(--space-sm);
+  font-family: var(--font-code);
+  font-size: var(--text-xl);
+  user-select: all;
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-xs);
+}
+
+.problem {
+  margin-top: var(--space-xs);
+  color: var(--color-bad);
+}
+
+@media (max-width: 819px) {
+  .row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-sm);
+  }
+}

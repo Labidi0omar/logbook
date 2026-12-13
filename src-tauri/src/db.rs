@@ -16,6 +16,12 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0005_inbox.sql"),
     include_str!("../migrations/0006_stuck.sql"),
     include_str!("../migrations/0007_goals.sql"),
+    include_str!("../migrations/0008_work_entries.sql"),
+    include_str!("../migrations/0009_chat_time.sql"),
+    include_str!("../migrations/0010_home.sql"),
+    include_str!("../migrations/0011_plan.sql"),
+    include_str!("../migrations/0012_to_test.sql"),
+    include_str!("../migrations/0013_tag_chosen.sql"),
 ];
 
 /// The app's database. It can be unavailable (locked folder, damaged file):

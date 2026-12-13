@@ -58,7 +58,7 @@ export function AiSettings({ settings, save, tracking }: Props) {
       </p>
       <SelectField
         label="Who writes the notes"
-        hint="The second one is asked if the first isn’t installed or fails."
+        hint="The second one is asked if the first isn’t installed or fails"
         value={settings.ai_choice}
         options={CHOICES}
         onSave={(ai_choice) => save({ ai_choice })}
@@ -77,14 +77,14 @@ export function AiSettings({ settings, save, tracking }: Props) {
 
       <TextField
         label="Claude Code model"
-        hint="Empty: Claude Code’s own default."
+        hint="Empty: Claude Code’s own default"
         placeholder="Default"
         value={settings.claude_model}
         onSave={(claude_model) => save({ claude_model })}
       />
       <TextField
         label="Codex model"
-        hint="Empty: Codex’s own default."
+        hint="Empty: Codex’s own default"
         placeholder="Default"
         value={settings.codex_model}
         onSave={(codex_model) => save({ codex_model })}
@@ -98,7 +98,7 @@ export function AiSettings({ settings, save, tracking }: Props) {
       />
       <TextField
         label="Custom endpoint model"
-        hint="The model’s name at that endpoint."
+        hint="The model’s name at that endpoint"
         value={settings.api_model}
         onSave={(api_model) => save({ api_model })}
       />
@@ -108,7 +108,7 @@ export function AiSettings({ settings, save, tracking }: Props) {
         <div className={styles.log}>
           <p className={styles.note}>
             {status.calls === 0
-              ? "No AI calls yet."
+              ? "No AI calls yet"
               : `${count(status.calls, "AI call")} so far, ${status.failed_calls.toLocaleString()} failed.`}
           </p>
           {status.failures.length > 0 && (
@@ -133,16 +133,10 @@ export function AiSettings({ settings, save, tracking }: Props) {
   );
 }
 
-type TestState = "idle" | "running" | "ok" | { error: string };
+type TestState = "idle" | "running" | "signing" | "ok" | { error: string };
 
-function ProviderRow({
-  provider,
-  onChanged,
-}: {
-  provider: ProviderStatus;
-  onChanged: () => void;
-}) {
-  const { id, found, version, blocked } = provider;
+function ProviderRow({ provider, onChanged }: { provider: ProviderStatus; onChanged: () => void }) {
+  const { id, found, version, blocked, signed_in: signedIn } = provider;
   const [test, setTest] = useState<TestState>("idle");
 
   const runTest = () => {
@@ -156,6 +150,15 @@ function ProviderRow({
       .finally(onChanged);
   };
 
+  const signIn = () => {
+    setTest("signing");
+    api
+      .signIn(id)
+      .then(runTest, (failure: unknown) => setTest({ error: errorMessage(failure) }))
+      .finally(onChanged);
+  };
+
+  const signedOut = signedIn === false && test !== "ok" && test !== "running";
   const missing = id === "api" ? "Not set up" : "Not installed";
   return (
     <li>
@@ -163,7 +166,13 @@ function ProviderRow({
         <strong>{NAMES[id]}</strong>{" "}
         <span className={styles.note}>{found ? (version ?? "Found") : missing}</span>
         {test === "running" && <p className={styles.note}>Asking for a one-word answer…</p>}
-        {test === "ok" && <p>It works.</p>}
+        {signedOut && test === "idle" && <p className={styles.problem}>Not signed in</p>}
+        {test === "signing" && (
+          <p className={styles.note}>
+            Sign in on the page that opens in your browser. This continues by itself afterwards.
+          </p>
+        )}
+        {test === "ok" && <p>It works</p>}
         {typeof test === "object" && (
           <p className={styles.problem} role="alert">
             {test.error}
@@ -171,15 +180,16 @@ function ProviderRow({
         )}
         {blocked !== null && <p className={styles.problem}>Turned off: {blocked}</p>}
       </div>
-      {blocked !== null && (
+      {signedOut && (
+        <Button kind="primary" disabled={test === "signing"} onClick={signIn}>
+          {test === "signing" ? "Waiting…" : "Sign in"}
+        </Button>
+      )}
+      {blocked !== null && !signedOut && (
         <Button onClick={() => void api.unblockAi(id).finally(onChanged)}>Turn back on</Button>
       )}
-      {found && blocked === null && (
-        <Button
-          aria-label={`Test ${NAMES[id]}`}
-          disabled={test === "running"}
-          onClick={runTest}
-        >
+      {found && blocked === null && !signedOut && (
+        <Button aria-label={`Test ${NAMES[id]}`} disabled={test === "running"} onClick={runTest}>
           Test
         </Button>
       )}

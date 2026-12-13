@@ -1,31 +1,58 @@
 .button {
   flex: none;
-  padding: 5px 12px;
-  border: 1px solid var(--line-field);
-  border-radius: var(--radius);
-  background: var(--bg-field);
-}
-
-.button:hover:enabled {
-  background: var(--bg-hover);
+  min-height: var(--control);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-fill);
+  font-weight: 560;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-micro) ease,
+    color var(--dur-micro) ease,
+    opacity var(--dur-micro) ease,
+    scale 160ms var(--ease-out);
 }
 
 .button:disabled {
-  opacity: 0.5;
+  color: var(--color-muted);
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--bg);
+  background: var(--color-button);
+  color: var(--color-button-ink);
+  font-weight: 620;
 }
 
-.primary:hover:enabled {
-  background: color-mix(in srgb, var(--accent) 88%, var(--text));
+.primary:disabled {
+  background: var(--color-fill);
 }
 
 .quiet {
-  border-color: transparent;
   background: none;
-  color: var(--text-dim);
+  color: var(--color-muted);
+}
+
+@media (hover: hover) {
+  .button:hover:enabled {
+    background: var(--color-fill-2);
+  }
+
+  .primary:hover:enabled {
+    background: var(--color-button);
+    opacity: 0.9;
+  }
+
+  .quiet:hover:enabled {
+    background: var(--color-fill);
+    color: var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button:active:enabled {
+    scale: 0.97;
+  }
 }

@@ -1,40 +1,84 @@
 .page {
-  max-width: 860px;
+  composes: page from "../styles/shared.module.css";
+}
+
+.write {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: var(--space-md) 0 var(--space-sm);
+}
+
+.write input {
+  min-width: 0;
+  min-height: 46px;
+  flex: 1;
+  padding-inline: var(--space-md);
+}
+
+.write button {
+  min-height: 46px;
+}
+
+.write p {
+  width: 100%;
+  color: var(--color-bad);
 }
 
 .page section,
 .page details {
-  margin-top: 28px;
+  margin-top: var(--space-xl);
 }
 
 .page summary {
-  width: fit-content;
-  padding: 4px 0;
-  font-weight: 600;
+  font-size: var(--text-lg);
+  font-weight: 560;
 }
 
 .dim {
-  color: var(--text-dim);
-  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.amount {
+  margin-left: var(--space-2xs);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 450;
+  letter-spacing: 0;
+}
+
+.page ul + .dim {
+  margin-top: var(--space-sm);
 }
 
 .none {
-  margin-top: 8px;
-  color: var(--text-dim);
+  margin-top: var(--space-xs);
+  color: var(--color-muted);
 }
 
 .problem {
-  margin-top: 12px;
-  color: var(--warn);
+  margin-top: var(--space-sm);
+  color: var(--color-bad);
 }
 
 .setup {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-top: 16px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+  padding: var(--space-md) 20px;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+@media (max-width: 819px) {
+  .page h1 {
+    display: none;
+  }
+
+  .setup {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

@@ -7,7 +7,7 @@ export type Card = { id: number, session_start: number, session_end: number, tex
  */
 note: string, 
 /**
- * `commits` (no AI), `claude`, `codex` or `api`.
+ * `commits` (no AI), `claude`, `codex`, `api` or `other`.
  */
 source: string, edited: boolean, 
 /**
