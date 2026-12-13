@@ -43,7 +43,9 @@ With several side projects, the code isn't the hard part. Remembering where you 
 
 ## Install
 
-There is no download yet. Build it yourself (about 10 minutes the first time):
+**Windows:** download the installer (the file that ends in `-setup.exe`) from the [latest release](https://github.com/Labidi0omar/logbook/releases/latest) and run it. It isn't signed, so Windows may warn you about an unknown publisher: click **More info**, then **Run anyway**.
+
+**macOS and Linux, or from source:** build it yourself (about 10 minutes the first time):
 
 1. Install [Node.js](https://nodejs.org) 22 or newer, [Rust](https://rustup.rs) (stable), and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system.
 2. In this folder, run:
@@ -54,8 +56,6 @@ There is no download yet. Build it yourself (about 10 minutes the first time):
    ```
 
 3. Open the installer in `src-tauri/target/release/bundle`.
-
-The installer isn't signed, so Windows may warn you about an unknown publisher.
 
 You also need repos on your computer. [Claude Code](https://claude.com/claude-code) or the Codex CLI is recommended but optional: without one, the notes are made from your commit messages.
 
