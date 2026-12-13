@@ -219,7 +219,7 @@ fn save(folder: &Path, prompt: &str) -> Result<PathBuf> {
             let _ = std::fs::remove_file(entry.path());
         }
     }
-    let file = folder.join(format!("{}.md", Local::now().format("%Y%m%d-%H%M%S-%3f")));
+    let file = folder.join(format!("{}.md", Local::now().format("%Y%m%d-%H%M%S-%6f")));
     std::fs::write(&file, prompt)?;
     Ok(file)
 }
